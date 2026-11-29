@@ -554,6 +554,55 @@ technician uses the remote.
 
 Updating: merge, then HA → Blueprints → Varmepumpe → Re-import.
 
+## Loxone Config (on the desktop)
+
+The Miniserver (Gen1, firmware 16.1.11.6) is programmed with Loxone Config
+16.1.11.6 running under Wine in the container `ghcr.io/lian/docker-loxone-config`
+on the desktop (rootless Podman), shown in the browser at
+<http://127.0.0.1:5800>. Use exactly 16.1.11.6: a newer Config offers to
+update the Miniserver firmware. Say no to any update prompt.
+
+Start it with `podman start loxone-config` and stop it with
+`podman stop loxone-config` (*desktop*); it doesn't start by itself. Close
+Config in the browser first if you have unsaved changes. To create it again:
+
+```bash
+podman run -d --name loxone-config \
+  --network pasta:-a,10.0.2.100,-n,24,-g,10.0.2.2 \
+  -p 127.0.0.1:5800:5800 \
+  -e USER_ID=0 -e GROUP_ID=0 -e HOME=/config/ -e WINEPREFIX=/config/wine \
+  -e XLANG=en -e TZ=Europe/Oslo -e DISPLAY_WIDTH=1920 -e DISPLAY_HEIGHT=1080 \
+  -v ~/loxone-config/config:/config:rw,Z \
+  ghcr.io/lian/docker-loxone-config:main
+```
+
+- **Network:** the explicit pasta address is needed. With the default, the
+  container copies the desktop's `noprefixroute` addresses (Wi-Fi and `br0`
+  on the same subnet) and ends up with no IPv4 route, so Config can't reach
+  the Miniserver. Connect by IP; the network search doesn't work.
+- **Files:** `C:` is `~/loxone-config/config/wine/drive_c`. Projects saved
+  to `C:\users\root\Documents` are in `.../drive_c/users/root/Documents`.
+  "Save in Miniserver" also overwrites the open project file, so make a copy
+  under a new name before changing anything.
+- **First start / reinstall:** with `LoxoneConfigSetup.exe` (16.1.11.6) in
+  `~/loxone-config/config` and no `wine/` folder, the container builds a new
+  Wine prefix and runs the installer. winetricks can't download `gdiplus`
+  (the Windows Update host doesn't resolve); Config runs without it.
+- "Save in Miniserver" restarts the Miniserver (about a minute; Loxone lights
+  and logic pause).
+
+### District heating meter
+
+The Kamstrup Multical 402 heat meter sends 1 pulse per kWh to Loxone input
+I3 ("Puls Vann"). The Utility Meter "kWh" on page SENTRALT counts it
+(Np = 1, Mro = meter reading at setup) and is visible in the UI, so the HA
+Loxone integration shows it as `sensor.fjernvarme_energi` (kWh) and
+`sensor.fjernvarme_effekt` (kW). In the Energy dashboard it is a Gas source
+(HA has no heat type yet) at a fixed 1.24 NOK/kWh: Solør's basis price
+0.74 + Norgespris 0.50, as the monthly spot price is credited back above
+Norgespris. The fixed 195 kr/month is not included. Update the price when
+Norgespris changes.
+
 ## Not managed here (yet)
 
 - `compose/immich/` runs on VM 102 (`plex-enc`), deployed by hand.
