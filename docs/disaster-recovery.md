@@ -10,10 +10,10 @@ loses its backup target until the NFS share is back.
 |---|---|
 | TeslaMate (`pg_restore`) | ✅ 2026-11-02 (migration from serverlite) |
 | VictoriaMetrics (`vmrestore`) | ✅ 2026-11-03, same point count as live |
-| Trip planner (dated folder) | ❌ |
-| Komodo DB (`km database restore`) | ❌ |
-| LXC 100 / VM 102 (vzdump) | ❌ |
-| Immich (library + DB dump) | ❌ |
+| Trip planner (dated folder) | ✅ 2026-11-30 (SQLite integrity + Jottacloud SHA-256 match) |
+| Komodo DB (`km database restore`) | ✅ 2026-11-30 (restored into disposable FerretDB stack) |
+| LXC 100 / VM 102 (vzdump) | ⚠️ 2026-11-30: LXC 100 ✅ (temp CT 900); VM 102 ❌ |
+| Immich (library + DB dump) | ⚠️ 2026-11-30: DB dump gzip/SQL header ✅; full restore ❌ |
 | Proxmox host from scratch | ❌ |
 
 ---
@@ -156,7 +156,7 @@ deploys the apps.
    manager (step 0).
 2. **B only:** fill the share from Jotta (ZFS share is empty):
    ```sh
-   for d in komodo teslamate trip-planner victoriametrics homeassistant; do
+   for d in komodo teslamate trip-planner victoriametrics crafty homeassistant; do
      docker run --rm -v /srv/rclone:/config -e RCLONE_CONFIG=/config/rclone.conf \
        -v /mnt/backups:/backups rclone/rclone:1 copy jottacrypt:$d /backups/$d --progress
    done
@@ -168,17 +168,34 @@ deploys the apps.
    - **Trip planner:** copy the newest `trip-planner/<date>/` into
      `/srv/trip-planner/storage/`, rename `trip.sqlite.backup` to
      `trip.sqlite`.
-   - **VictoriaMetrics:**
+   - **Crafty:** unpack the newest `/mnt/backups/crafty/nightly/crafty-<date>.tar.gz`
+     into `/srv/crafty`.
+   - **VictoriaMetrics:** (match the tag in `compose/victoriametrics/compose.yaml`)
      ```sh
      docker run --rm -v /srv/victoriametrics:/storage -v /mnt/backups/victoriametrics:/backups \
-       victoriametrics/vmrestore:v1.155.0 -src=fs:///backups/latest -storageDataPath=/storage
+       victoriametrics/vmrestore:v1.156.0 -src=fs:///backups/latest -storageDataPath=/storage
      ```
    - Pi-hole, cloudflared, weatherrouter, unpoller: nothing - config is in
      git, secrets in Komodo.
 4. Komodo: restore its database (users, API keys, secret variables, the
-   `homelab` sync and procedures):
+   `homelab` sync and procedures). Note that `km database restore` writes to
+   `database_target` (default `localhost:27017` without auth), not
+   `KOMODO_DATABASE_ADDRESS`, so point it at `ferretdb:27017` using the DB
+   credentials from `/etc/komodo/compose.env`:
    ```sh
-   docker exec -it komodo-core-1 km database restore   # newest folder in /mnt/backups/komodo
+   cat > /tmp/komodo-restore.toml <<'EOF'
+   [database_target]
+   address = "ferretdb:27017"
+   username = "komodo"
+   password = "<KOMODO_DATABASE_PASSWORD from /etc/komodo/compose.env>"
+   db_name = "komodo"
+   EOF
+   docker run --rm --network komodo_default \
+     -v /tmp/komodo-restore.toml:/config/komodo.cli.toml:ro \
+     -v /mnt/backups/komodo:/backups:ro \
+     ghcr.io/moghtech/komodo-core:2.3.4 \
+     km -c /config/komodo.cli.toml database restore -y
+   rm -f /tmp/komodo-restore.toml
    sudo systemctl restart komodo
    ```
    Then **Syncs → homelab → Execute**. The sync deploys every stack with
