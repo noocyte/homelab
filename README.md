@@ -603,6 +603,36 @@ Loxone integration shows it as `sensor.fjernvarme_energi` (kWh) and
 Norgespris. The fixed 195 kr/month is not included. Update the price when
 Norgespris changes.
 
+### Bathroom floor heating (Bad 1 and Bad 2)
+
+Only Bad 1 and Bad 2 have water floor heating, on district heating (Solør
+Bioenergi). The floor supply temperature is set by hand on the TC200 mixing
+valve by the pump (exercise it a few times a year). Each loop has a Danfoss
+TWA-K NC 24 V actuator on the TECE manifold, switched by Loxone. The left
+loop (actuator 1) is Bad 1 and the right loop (actuator 2) is Bad 2; the
+label on the cabinet wall has them the wrong way round. On the flow meters
+a float at the top means the loop is closed. The actuators take 3–5 minutes
+to open or close.
+
+Loxone page "BAD 1.ETG OG 2.ETG": Comfort → Analog Memory (comfort or
+standby setpoint) → Add "Ekstra Varme" → Greater than the floor sensor →
+valve. Setpoints are constants: comfort 27 °C (Bad 1) and 29 °C (Bad 2),
+standby 23 °C. The Analog Memory blocks only load a setpoint when Comfort
+changes, so they have "Remanence input" on; without it a Miniserver restart
+leaves both valves closed until Comfort is toggled.
+
+Two HA automations:
+
+- **Bad gulvvarme: hold Comfort på** keeps Comfort on for both bathrooms
+  at all times (the slab is too slow for day/night or Away setbacks). It
+  turns Comfort back on 5 s after anything switches it off, which also
+  reloads the setpoints.
+- **Bad gulvvarme: Ekstra Varme etter utetemperatur** sets Ekstra Varme
+  (0–3) for both at 05:00 and 17:00 from `sensor.utetemperatur_snitt_24t`,
+  a statistics helper with the 24 h time-weighted average of
+  `sensor.utetemperatur`: below 2 °C +3, 2–6 °C +2, 6–10 °C +1, above
+  10 °C 0. It changes step only when the average is 1 °C past a boundary.
+
 ## Not managed here (yet)
 
 - `compose/immich/` runs on VM 102 (`plex-enc`), deployed by hand.
