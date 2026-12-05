@@ -137,3 +137,33 @@ groups:
               expression: A
               conditions:
                 - evaluator: { type: gt, params: [0] }
+
+  - orgId: 1
+    name: apps
+    folder: Homelab
+    interval: 15m
+    rules:
+      - uid: mg4-logger-silent
+        title: MG4 logger silent
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          summary: 'The MG4 trip logger (saic2postgresql) has had no MQTT messages for {{ printf "%.0f" .Values.A.Value }} hours. The gateway polls a parked car once a day, so this is broken. First check: does the SAIC gateway topic prefix still match TESLAMATE_SAIC_TOPIC_PREFIX in Komodo?'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 111600, to: 0 }
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              instant: true
+              expr: '(time() - max_over_time(saic2postgresql_last_mqtt_message_timestamp_seconds{job="saic2postgresql"}[31h])) / 3600 or on() vector(31)'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [30] }
