@@ -182,6 +182,7 @@ Stored as Komodo Variables (secret), used in `komodo/sync/stacks.toml` as
 | `UNPOLLER_UNIFI_PASS` | unpoller (UniFi local account `unpoller`, View Only) |
 | `PVE_EXPORTER_TOKEN` | pve-exporter (Proxmox API token `prometheus@pve!exporter`, PVEAuditor - read-only) |
 | `HA_BACKUP_WEBHOOK` | backup (`backup-status.sh` → HA automation "Backup status"; `http://192.168.0.63:8123/api/webhook/<id>`) |
+| `HA_ALERT_WEBHOOK` | teslamate (Grafana alerting → HA automation "Homelab alerts"; `http://192.168.0.63:8123/api/webhook/<id>`, local only; id in `~/.config/homelab/ha-alerts-webhook.txt`) |
 
 Not in Komodo: `secrets/komodo.env` (Komodo's own DB/admin/JWT secrets,
 embedded in the Ignition file) and `/srv/rclone/rclone.conf`.
@@ -414,6 +415,31 @@ page cache as used, so for real headroom use these:
 
 cAdvisor is limited to the cpu, memory and oom_event collectors. VM 102
 (plex-enc) has no node-exporter yet.
+
+Dashboard: **Grafana → Proxmox → docker-host memory**. "Node Exporter Full"
+in the same folder also shows docker-host (pick job `docker-host-node`).
+
+### Alerts (Grafana → Home Assistant → phone)
+
+Grafana alerting (off in the TeslaMate image, switched on in
+`compose/teslamate/compose.yaml`) evaluates the rules in
+`compose/teslamate/grafana/provisioning/alerting-homelab.yml` and posts to
+the Komodo secret `HA_ALERT_WEBHOOK`; HA automation **"Homelab alerts"**
+(`automation.homelab_alerts`, webhook, local only) pushes title + message to
+the phone, high priority while firing. A resolved message follows when the
+condition clears; a still-firing alert repeats after 24 h.
+
+| Alert | Condition |
+|---|---|
+| docker-host memory low | MemAvailable < 15 % for 10 min |
+| OOM kill | kernel OOM kill on docker-host or pve (last 10 min) |
+| Container OOM | a container hit its memory limit / was OOM-killed (names it) |
+| Proxmox updates pending | pve has had updates waiting all of the last 14 days |
+
+Change rules in the file and merge (Grafana restarts and reloads them);
+provisioned rules can't be edited in the Grafana UI. A Proxmox kernel update
+does not set "reboot required", so there is no alert for that: check
+`uname -r` against the newest `/boot/vmlinuz-*` after an update.
 
 ## Central logs (VictoriaLogs)
 
