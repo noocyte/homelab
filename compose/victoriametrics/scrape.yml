@@ -44,3 +44,15 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: 192.168.0.240:9221
+
+  # docker-host from the inside: node-exporter and cAdvisor
+  # (compose/host-metrics).
+  - job_name: docker-host-node
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["192.168.0.240:9100"]
+
+  - job_name: cadvisor
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["192.168.0.240:8098"]

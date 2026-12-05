@@ -184,6 +184,16 @@ PVE_EXPORTER_TOKEN = [[PVE_EXPORTER_TOKEN]]
 """
 
 [[stack]]
+name = "host-metrics"
+deploy = true
+tags = ["infra", "gitops"]
+[stack.config]
+server = "docker-host"
+repo = "noocyte/homelab"
+branch = "main"
+run_directory = "compose/host-metrics"
+
+[[stack]]
 name = "unpoller"
 deploy = true
 tags = ["infra", "gitops"]

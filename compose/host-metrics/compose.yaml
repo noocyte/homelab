@@ -1,0 +1,43 @@
+# Memory/CPU metrics from inside docker-host, scraped by VictoriaMetrics
+# (compose/victoriametrics/scrape.yml):
+#
+#   - node-exporter: the VM itself (MemAvailable, OOM kills, disks, load)
+#     on :9100/metrics
+#   - cadvisor:      per container (memory incl. RSS vs. page cache, CPU,
+#                    OOM events) on :8098/metrics
+#
+# cAdvisor collects only cpu, memory and oom_event, every 30 s, to keep it
+# light. See README -> "Host and container metrics".
+services:
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    restart: unless-stopped
+    mem_limit: 128m
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=:9100
+    volumes:
+      - /:/host:ro,rslave
+
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.61.1
+    restart: unless-stopped
+    mem_limit: 256m
+    privileged: true
+    devices:
+      - /dev/kmsg
+    ports:
+      - "8098:8080"
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=30s
+      - --enable_metrics=cpu,memory,oom_event
+      - --store_container_labels=false
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
