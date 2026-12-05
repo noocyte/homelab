@@ -38,10 +38,32 @@ blueprint:
                     - input_boolean
         correction:
           name: Korriger settpunkt
-          description: Sender settpunkt + (varmepumpens egen måling − rommet), avrundet.
+          description: >-
+            Sender settpunkt + (varmepumpens egen måling − rommet) − tilbakekobling
+            for rommets avvik fra målet, avrundet.
           default: true
           selector:
             boolean: {}
+        feedback_gain:
+          name: Tilbakekobling
+          description: >-
+            Når rommet er over eller under målet med mer enn dødbåndet, flyttes
+            settpunktet motsatt vei med avviket × denne faktoren. 0 slår det av.
+          default: 1
+          selector:
+            number:
+              min: 0
+              max: 2
+              step: 0.25
+        feedback_deadband:
+          name: Dødbånd for tilbakekobling
+          default: 0.3
+          selector:
+            number:
+              min: 0
+              max: 1
+              step: 0.1
+              unit_of_measurement: °C
         correction_max:
           name: Maks korreksjon
           default: 3
@@ -392,6 +414,8 @@ variables:
   door_sensors: !input door_sensors
   correction: !input correction
   correction_max: !input correction_max
+  feedback_gain: !input feedback_gain
+  feedback_deadband: !input feedback_deadband
   dry_run: !input dry_run
   schedule_entity: !input schedule_entity
   heat_day: !input heat_day
@@ -539,9 +563,14 @@ actions:
       door_active: >-
         {{ door_open_long or (door_closed_recent and current_mode == want_mode
            and current_target == door_value | float) }}
+      room_error: "{{ room - base_sp if room is not none else 0 }}"
+      feedback: >-
+        {%- set excess = [room_error | abs - feedback_deadband | float, 0] | max -%}
+        {{ (excess if room_error > 0 else -excess) * feedback_gain | float }}
       corr: >-
         {%- if correction and unit is not none and room is not none -%}
-          {{ [[unit - room, correction_max | float] | min, -(correction_max | float)] | max }}
+          {%- set c = unit - room - feedback -%}
+          {{ [[c, correction_max | float] | min, -(correction_max | float)] | max }}
         {%- else -%}0{%- endif -%}
       raw_sp: "{{ door_value | float if door_active else base_sp + corr }}"
       step: "{{ state_attr(climate_entity, 'target_temp_step') | float(1) }}"
@@ -594,7 +623,7 @@ actions:
           entity_id: "{{ climate_entity }}"
           message: >-
             Testmodus ({{ trigger.id }}): ville satt {{ want_mode }} {{ send_sp }} °C
-            (nå {{ current_mode }} {{ current_target }}, rom {{ room }}, enhet {{ unit }})
+            (nå {{ current_mode }} {{ current_target }}, rom {{ room }}, enhet {{ unit }}, tilbakekobling {{ feedback | round(1) }})
     else:
       - if: "{{ need_mode }}"
         then:

@@ -535,7 +535,11 @@ What the blueprint does:
 - **Party**: forces cool to the party temperature; switching it on sets the
   end time 4 h ahead (adjustable), switches itself off at the end time.
 - **Correction**: sends setpoint + (unit's own reading − room), rounded, so
-  the room and not the unit's ceiling sensor reaches the setpoint.
+  the room and not the unit's ceiling sensor reaches the setpoint. A feedback
+  term then moves the setpoint against the room's error: outside a 0.3 °C
+  deadband, the excess × gain (default 1) is subtracted when the room is too
+  warm and added when it is too cold. The sensor offset alone let the Loft
+  sit 0.5–1.5 °C above target. The total is capped at ±3 °C.
 - **Never sends `off`**, but leaves the unit alone while it is off and
   notifies after 30 min, then every 2 h (button "Ja, med vilje" stops it).
   **Pause** makes it hands-off while the unit runs; reminder after 24 h.
