@@ -130,9 +130,11 @@ services:
       - /srv/teslamate/mosquitto/data:/mosquitto/data
 
   saic2postgresql:
-    image: noocyte/saic2postgresql:v0.1.5
+    image: noocyte/saic2postgresql:v0.2.0
     container_name: saic2postgresql
     restart: unless-stopped
+    ports:
+      - "9310:8080"
     depends_on:
       - mosquitto
       - osrm
