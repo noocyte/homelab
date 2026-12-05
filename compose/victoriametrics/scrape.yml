@@ -56,3 +56,10 @@ scrape_configs:
     scrape_interval: 30s
     static_configs:
       - targets: ["192.168.0.240:8098"]
+
+  # MG4 trip logger (compose/teslamate): time of the last MQTT message,
+  # used by the Grafana alert "MG4 logger silent".
+  - job_name: saic2postgresql
+    scrape_interval: 60s
+    static_configs:
+      - targets: ["192.168.0.240:9310"]
