@@ -1,7 +1,7 @@
 # Proxmox host (192.168.0.107, node `pve`)
 
-Managed by hand. PVE 9.2.26, kernel 7.0.14-28-pve (updated 2026-11-09; notes
-and checklists in issue #44). This file records what was set up, so it can be
+Managed by hand. PVE 9.3.1, kernel 7.0.14-28-pve (updated 2026-12-05; the
+2026-11-09 update notes and checklists are in issue #44). This file records what was set up, so it can be
 done again on a fresh install. The nightly config tarball
 (below) holds the exact files.
 
@@ -212,6 +212,33 @@ After an unexpected reboot: the panic message (if the kernel got that far) is
 saved in EFI pstore (`efi_pstore` backend) and copied to
 `/var/lib/systemd/pstore/` at boot; `last -x` shows "crash" for the previous
 boot. A silent hardware hang only trips the watchdog and leaves no message.
+
+## Unattended security updates (host)
+
+Since 2026-12-05 the host installs **Debian security updates** by itself
+(`unattended-upgrades`, origin `trixie-security` only). Everything from the
+Proxmox repo (qemu, pve-manager, the kernel) and normal Debian updates stay
+manual: `apt update && apt dist-upgrade` by hand, as Proxmox recommends.
+
+- When: the stock `apt-daily-upgrade.timer`, ~06:00-07:00, after the night's
+  backups and the VM 102 patch run.
+- Never reboots. Security updates don't include the kernel (that comes from
+  the Proxmox repo). A patched library is only used by a long-running daemon
+  after that daemon restarts; packages restart their own services, the rest
+  catches up at the next manual update or reboot.
+- Report: mail to root only on error, which the `phone` matcher pushes to the
+  phone (see Alerts above). Log: `/var/log/unattended-upgrades/`.
+
+Install (from this folder):
+
+```sh
+apt-get install -y unattended-upgrades
+install -m 644 apt/20auto-upgrades apt/52homelab-security-only /etc/apt/apt.conf.d/
+unattended-upgrade --dry-run -d 2>&1 | grep -E "Allowed origins|Packages that will be upgraded|No packages"
+systemctl list-timers 'apt-daily*'
+```
+
+The dry run must list only the `Debian-Security` origin.
 
 ## VM 102 notes
 

@@ -1,0 +1,9 @@
+// Debian security updates only. Proxmox packages (incl. the kernel) and
+// normal Debian updates stay manual. See proxmox/README.md.
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+  "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Mail "root";
+Unattended-Upgrade::MailReport "only-on-error";
