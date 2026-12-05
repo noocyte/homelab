@@ -494,8 +494,8 @@ Set up for the cabin (by hand, outside git):
 
 `compose/mcp` gives AI agents read-only access to metrics and logs through
 the official VictoriaMetrics MCP servers. Grok Bot (xAI, hosted) is the
-first user: it joins the tailnet through its Tailscale plugin and checks on
-its own that things are healthy.
+first user: it reaches them through its Tailscale plugin (from its own
+tailnet, see below) and checks on its own that things are healthy.
 
 | URL | Server | Data |
 |---|---|---|
@@ -507,24 +507,34 @@ Tailscale node `homelab-mcp` (`tag:mcp`, userspace, not a subnet router)
 serves them over HTTPS. Note that logs and metrics read by an agent leave
 the house to that agent's provider.
 
-Tailscale policy (admin console, by hand):
+**Grok Bot lives in its own tailnet.** Its Tailscale plugin registers a new
+device under whoever approves the connection, for every session, and the
+device expires when the session ends. Tagging that device signs it out (the
+plugin can't log in as a tagged device), so it can't be limited with a tag.
+Instead:
 
-- `tagOwners`: `tag:mcp` and `tag:grok`, owned by the tailnet admin.
-- A grant from `tag:grok` to `tag:mcp`, `tcp:443` and `tcp:8443`. Nothing
-  else for `tag:grok`: our own devices' rules are for `autogroup:member`,
-  which tagged devices are not part of.
-- `tests`: `tag:grok` may reach `tag:mcp:443` and must not reach
-  `docker-host:445` or `192.168.0.0/24`.
-- DNS → **HTTPS Certificates** enabled (needed for Serve's HTTPS).
+- A separate tailnet for Grok: Tailscale login with a Google account that is
+  **not** a user of `noocyte.github` (it must never be invited as a member;
+  members get everything).
+- `homelab-mcp` is shared to that account (Machines → `homelab-mcp` →
+  Share), accepted while signed in with it. A shared-to user sees only the
+  shared machine; in our tailnet its devices are `autogroup:shared`.
+- When Grok's connect card asks, sign in with that account, never GitHub.
 
-Grok Bot joins as a device owned by the user who connects it, so until it is
-tagged it has that user's access (the whole LAN). Tag it right after
-connecting: Machines → the Grok Bot device → **Edit ACL tags** → `tag:grok`.
-Tagging also removes the user ownership.
+Tailscale policy of `noocyte.github` (admin console, by hand):
+
+- `tagOwners`: `tag:mcp`, owned by the tailnet admin.
+- A grant from `autogroup:shared` to `tag:mcp`, `tcp:443` and `tcp:8443`.
+- DNS → **HTTPS Certificates** enabled (needed for Serve's HTTPS). The
+  `homelab-mcp.<tailnet>.ts.net` name works from the shared tailnet too.
+
+Check: `docker exec mcp-tailscale tailscale status` lists Grok's device as
+`device-of-shared-to-user`; `docker exec tailscale tailscale status` (on
+docker-host) must not list it at all.
 
 Setup order: policy first (`tag:mcp` must exist before the node logs in),
 then merge (Komodo deploys the `mcp` stack), then open the login link from
-`docker logs mcp-tailscale`, then connect Grok Bot and tag it.
+`docker logs mcp-tailscale`, then share the machine, then connect Grok Bot.
 
 ## Backup DNS (secondpi)
 
