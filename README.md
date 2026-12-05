@@ -320,6 +320,7 @@ redeploying the backup stack between 02:30 and ~03:15.
 | 9617 | pihole-exporter (`/metrics`, scraped by VictoriaMetrics) |
 | 9221 | pve-exporter (`/pve?target=192.168.0.107`, scraped by VictoriaMetrics) |
 | 41641/udp | Tailscale (host network) |
+| *(none)* | MCP servers: only on the tailnet node `homelab-mcp`, see [MCP for AI agents](#mcp-for-ai-agents) |
 | 8443, 8123, 19132/udp, 25500-25600 | Crafty / Minecraft (router port forwards point here) |
 
 ## Migrating TeslaMate (from serverlite)
@@ -488,6 +489,42 @@ Set up for the cabin (by hand, outside git):
   location: only this (OneDrive removed 2026-11-21). Only
   `automatic_backup_*.tar` counts for the status check; add-on update
   backups land in the same folder.
+
+## MCP for AI agents
+
+`compose/mcp` gives AI agents read-only access to metrics and logs through
+the official VictoriaMetrics MCP servers. Grok Bot (xAI, hosted) is the
+first user: it joins the tailnet through its Tailscale plugin and checks on
+its own that things are healthy.
+
+| URL | Server | Data |
+|---|---|---|
+| `https://homelab-mcp.<tailnet>.ts.net/mcp` | mcp-victoriametrics | everything in VictoriaMetrics |
+| `https://homelab-mcp.<tailnet>.ts.net:8443/mcp` | mcp-victorialogs | everything in VictoriaLogs (30 days) |
+
+The servers only have query tools. They have no LAN ports; their own
+Tailscale node `homelab-mcp` (`tag:mcp`, userspace, not a subnet router)
+serves them over HTTPS. Note that logs and metrics read by an agent leave
+the house to that agent's provider.
+
+Tailscale policy (admin console, by hand):
+
+- `tagOwners`: `tag:mcp` and `tag:grok`, owned by the tailnet admin.
+- A grant from `tag:grok` to `tag:mcp`, `tcp:443` and `tcp:8443`. Nothing
+  else for `tag:grok`: our own devices' rules are for `autogroup:member`,
+  which tagged devices are not part of.
+- `tests`: `tag:grok` may reach `tag:mcp:443` and must not reach
+  `docker-host:445` or `192.168.0.0/24`.
+- DNS → **HTTPS Certificates** enabled (needed for Serve's HTTPS).
+
+Grok Bot joins as a device owned by the user who connects it, so until it is
+tagged it has that user's access (the whole LAN). Tag it right after
+connecting: Machines → the Grok Bot device → **Edit ACL tags** → `tag:grok`.
+Tagging also removes the user ownership.
+
+Setup order: policy first (`tag:mcp` must exist before the node logs in),
+then merge (Komodo deploys the `mcp` stack), then open the login link from
+`docker logs mcp-tailscale`, then connect Grok Bot and tag it.
 
 ## Backup DNS (secondpi)
 

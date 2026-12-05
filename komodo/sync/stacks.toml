@@ -267,3 +267,13 @@ server = "docker-host"
 repo = "noocyte/homelab"
 branch = "main"
 run_directory = "compose/immich-public-proxy"
+
+[[stack]]
+name = "mcp"
+deploy = true
+tags = ["infra", "gitops"]
+[stack.config]
+server = "docker-host"
+repo = "noocyte/homelab"
+branch = "main"
+run_directory = "compose/mcp"

@@ -1,0 +1,53 @@
+# MCP: read-only access to metrics and logs for AI agents (Grok Bot first).
+#
+#   - mcp-victoriametrics: query VictoriaMetrics (everything scraped there:
+#     Proxmox, UniFi, GPU, Pi-hole, backups, HA numbers)
+#   - mcp-victorialogs:    query VictoriaLogs (containers, UniFi, pve, HAOS)
+#
+# Both servers only call query APIs; write/admin tools don't exist in them
+# (the VictoriaMetrics one also keeps export/flags/debug tools off by default).
+#
+# No LAN ports. They are reachable only through their own Tailscale node,
+# `homelab-mcp` (tag:mcp), via Tailscale Serve with HTTPS:
+#   https://homelab-mcp.<tailnet>.ts.net/mcp       → VictoriaMetrics MCP
+#   https://homelab-mcp.<tailnet>.ts.net:8443/mcp  → VictoriaLogs MCP
+# Who may connect is decided by the tailnet policy; see README →
+# "MCP for AI agents".
+#
+# State (node key): /srv/mcp-tailscale. First start: the log prints a
+# https://login.tailscale.com/... link; open it and log in. The node comes
+# up tagged tag:mcp (so no key expiry).
+services:
+  mcp-tailscale:
+    image: tailscale/tailscale:v1.104.7
+    container_name: mcp-tailscale
+    restart: unless-stopped
+    volumes:
+      - /srv/mcp-tailscale:/var/lib/tailscale
+      - ./serve:/serve:ro
+    environment:
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=true
+      - TS_HOSTNAME=homelab-mcp
+      - TS_EXTRA_ARGS=--advertise-tags=tag:mcp
+      - TS_SERVE_CONFIG=/serve/serve.json
+      - TS_ACCEPT_DNS=false
+
+  mcp-victoriametrics:
+    image: ghcr.io/victoriametrics/mcp-victoriametrics:v1.21.0
+    container_name: mcp-victoriametrics
+    restart: unless-stopped
+    environment:
+      - VM_INSTANCE_ENTRYPOINT=http://192.168.0.240:8428
+      - VM_INSTANCE_TYPE=single
+      - MCP_SERVER_MODE=http
+      - MCP_LISTEN_ADDR=:8080
+
+  mcp-victorialogs:
+    image: ghcr.io/victoriametrics/mcp-victorialogs:v1.10.0
+    container_name: mcp-victorialogs
+    restart: unless-stopped
+    environment:
+      - VL_INSTANCE_ENTRYPOINT=http://192.168.0.240:9428
+      - MCP_SERVER_MODE=http
+      - MCP_LISTEN_ADDR=:8081
