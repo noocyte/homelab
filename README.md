@@ -319,6 +319,8 @@ redeploying the backup stack between 02:30 and ~03:15.
 | 9130 | unpoller (`/metrics`, scraped by VictoriaMetrics) |
 | 9617 | pihole-exporter (`/metrics`, scraped by VictoriaMetrics) |
 | 9221 | pve-exporter (`/pve?target=192.168.0.107`, scraped by VictoriaMetrics) |
+| 9100 | node-exporter for docker-host itself (`/metrics`, scraped by VictoriaMetrics) |
+| 8098 | cAdvisor, per-container CPU/memory (`/metrics`, scraped by VictoriaMetrics) |
 | 41641/udp | Tailscale (host network) |
 | *(none)* | MCP servers: only on the tailnet node `homelab-mcp`, see [MCP for AI agents](#mcp-for-ai-agents) |
 | 8443, 8123, 19132/udp, 25500-25600 | Crafty / Minecraft (router port forwards point here) |
@@ -395,6 +397,23 @@ UnPoller's official set (grafana.com 11311-11315), in
 UniFi account: UniFi → Admins & Users → Create New Admin → "Restrict to
 local access only", username `unpoller`, role **View Only** for Network.
 Its password is the Komodo secret `UNPOLLER_UNIFI_PASS`.
+
+## Host and container metrics
+
+`compose/host-metrics` runs node-exporter (`:9100`) and cAdvisor (`:8098`)
+on docker-host; VictoriaMetrics scrapes both every 30 s (jobs
+`docker-host-node` and `cadvisor`). The Proxmox per-VM memory figure counts
+page cache as used, so for real headroom use these:
+
+- VM headroom: `node_memory_MemAvailable_bytes{job="docker-host-node"}`
+- OOM kills in the VM: `increase(node_vmstat_oom_kill{job="docker-host-node"}[1h])`
+- Per container, real memory: `container_memory_rss{name!=""}`
+  (`container_memory_usage_bytes` includes page cache, e.g. rclone-backup
+  after the nightly run looks like ~3 GB but holds almost nothing itself)
+- Per container, OOM: `container_oom_events_total`
+
+cAdvisor is limited to the cpu, memory and oom_event collectors. VM 102
+(plex-enc) has no node-exporter yet.
 
 ## Central logs (VictoriaLogs)
 
