@@ -7,7 +7,7 @@
 # https://share.famnygaard.com, so new share links point here.
 services:
   immich-public-proxy:
-    image: alangrainger/immich-public-proxy:4.1.2
+    image: alangrainger/immich-public-proxy:4.2.0
     restart: unless-stopped
     ports:
       - "3010:3000"
