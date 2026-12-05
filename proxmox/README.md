@@ -115,8 +115,8 @@ curl -s localhost:9100/metrics | grep -E '^(node_hwmon_temp_celsius|smartmon_dev
 
 ## Alerts → phone (via Home Assistant)
 
-Mail from the host can't leave it (no relayhost; `jarle@famnygaard.com` has no
-reachable MX), so since 2026-11-13 Proxmox notifications also go to Home
+Mail from the host can't leave it (no relayhost, and outbound port 25 to
+`jarle@famnygaard.com`'s MX times out), so since 2026-11-13 Proxmox notifications also go to Home
 Assistant as a webhook, and HA pushes them to the phone.
 
 - HA automation **"Proxmox notifications"** (`automation.proxmox_notifications`):
@@ -140,8 +140,17 @@ pvesh create /cluster/notifications/matchers --name phone --mode any \
   --match-field exact:type=system-mail --target ha-push
 ```
 
-Info notifications (e.g. a successful vzdump) still go only to the
-`mail-to-root` target, so they stay on the host. Test:
+The built-in `default-matcher` (everything → `mail-to-root`) is disabled since
+2026-12-05. While it was on, every weekly "backup successful" mail sat in the
+postfix queue for 5 days, then the "Undelivered Mail Returned to Sender"
+bounce went to root and on to the phone as a system-mail. Info notifications
+(e.g. a successful vzdump) now go nowhere:
+
+```sh
+pvesh set /cluster/notifications/matchers/default-matcher --disable 1
+```
+
+Test:
 `pvesh create /cluster/notifications/targets/ha-push/test`, or the real path:
 `echo test | mail -s test root`.
 
