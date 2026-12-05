@@ -1,0 +1,139 @@
+# Grafana alerting for the homelab, loaded from git. Alerts go to Home
+# Assistant (automation "Homelab alerts", webhook, local only), which pushes
+# them to the phone. The webhook URL is the Komodo secret HA_ALERT_WEBHOOK,
+# passed to Grafana as an environment variable.
+#
+# Grafana expands $NAME in this file, so templates must not use $ (use
+# .Labels / .Values instead of $labels / $values).
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: homelab-ha
+    receivers:
+      - uid: homelab-ha-webhook
+        type: webhook
+        settings:
+          url: $HA_ALERT_WEBHOOK
+          httpMethod: POST
+          title: '{{ if eq .Status "firing" }}Alert{{ else }}Resolved{{ end }}: {{ .CommonLabels.alertname }}'
+          message: '{{ range .Alerts }}{{ .Annotations.summary }}{{ "\n" }}{{ end }}'
+
+policies:
+  - orgId: 1
+    receiver: homelab-ha
+    group_by: ["alertname"]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 24h
+
+groups:
+  - orgId: 1
+    name: memory
+    folder: Homelab
+    interval: 1m
+    rules:
+      - uid: docker-host-memory-low
+        title: docker-host memory low
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          summary: 'docker-host has {{ printf "%.0f" .Values.A.Value }}% memory available (MemAvailable, no swap). Grafana: Proxmox / docker-host memory.'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              instant: true
+              expr: 'node_memory_MemAvailable_bytes{job="docker-host-node"} / node_memory_MemTotal_bytes{job="docker-host-node"} * 100'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [15] }
+
+      - uid: oom-kill
+        title: OOM kill
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          summary: 'The kernel OOM-killed a process on {{ .Labels.job }} in the last 10 minutes.'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              instant: true
+              expr: 'increase(node_vmstat_oom_kill{job=~"docker-host-node|proxmox-node"}[10m])'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+      - uid: container-oom
+        title: Container OOM
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          summary: 'Container {{ .Labels.name }} on docker-host ran out of memory (OOM) in the last 10 minutes.'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              instant: true
+              expr: 'sum by (name) (increase(container_oom_events_total{name!=""}[10m]))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+  - orgId: 1
+    name: updates
+    folder: Homelab
+    interval: 15m
+    rules:
+      - uid: pve-updates-pending
+        title: Proxmox updates pending
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          summary: 'pve has had package updates waiting for 14 days ({{ printf "%.0f" .Values.A.Value }} or more). On pve: apt update && apt dist-upgrade.'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1209600, to: 0 }
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              instant: true
+              expr: 'min_over_time((sum(apt_upgrades_pending{job="proxmox-node"}) or vector(0))[14d:1h])'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }

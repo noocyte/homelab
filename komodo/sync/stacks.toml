@@ -233,6 +233,7 @@ config_files = [
   # Grafana re-reads its provisioning on restart.
   { path = "grafana/provisioning/dashboards-homelab.yml", requires = "restart", services = ["grafana"] },
   { path = "grafana/provisioning/datasources-homelab.yml", requires = "restart", services = ["grafana"] },
+  { path = "grafana/provisioning/alerting-homelab.yml", requires = "restart", services = ["grafana"] },
   # Dashboards: Grafana re-reads changed files within a minute; listing them
   # here makes homelab-gitops pull the change.
   { path = "grafana/dashboards/general/visited-all-cars.json", requires = "redeploy", services = ["grafana"] },
@@ -246,6 +247,7 @@ config_files = [
   { path = "grafana/dashboards/proxmox/node-exporter-full.json", requires = "redeploy", services = ["grafana"] },
   { path = "grafana/dashboards/proxmox/pve-hardware-health.json", requires = "redeploy", services = ["grafana"] },
   { path = "grafana/dashboards/proxmox/nvidia-gpu.json", requires = "redeploy", services = ["grafana"] },
+  { path = "grafana/dashboards/proxmox/docker-host-memory.json", requires = "redeploy", services = ["grafana"] },
   { path = "grafana/dashboards/backups/backups.json", requires = "redeploy", services = ["grafana"] },
   { path = "grafana/dashboards/energy/energy-now.json", requires = "redeploy", services = ["grafana"] },
   { path = "grafana/dashboards/energy/energy-weather.json", requires = "redeploy", services = ["grafana"] },
@@ -266,6 +268,7 @@ TESLAMATE_TIBBER_TOKEN = [[TESLAMATE_TIBBER_TOKEN]]
 TESLAMATE_ABRP_TOKEN = [[TESLAMATE_ABRP_TOKEN]]
 TESLAMATE_SAIC_TOPIC_PREFIX = [[TESLAMATE_SAIC_TOPIC_PREFIX]]
 TESLAMATE_SAIC_DB_URI = [[TESLAMATE_SAIC_DB_URI]]
+HA_ALERT_WEBHOOK = [[HA_ALERT_WEBHOOK]]
 """
 
 [[stack]]

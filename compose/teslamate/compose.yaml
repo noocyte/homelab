@@ -11,6 +11,7 @@
 #   TESLAMATE_ABRP_TOKEN
 #   TESLAMATE_SAIC_TOPIC_PREFIX
 #   TESLAMATE_SAIC_DB_URI
+#   HA_ALERT_WEBHOOK           Grafana alerting → HA (see grafana/provisioning/alerting-homelab.yml)
 #
 # Host paths:
 #   /srv/teslamate/postgres            database
@@ -91,6 +92,8 @@ services:
       # is unreachable, Grafana fails to start and restart: always retries.
       - GF_INSTALL_PLUGINS=grafana-clock-panel,natel-discrete-panel,grafana-piechart-panel,victoriametrics-logs-datasource 0.33.1
       - GF_INSTALL_PLUGINS_FORCE=true
+      - GF_UNIFIED_ALERTING_ENABLED=true
+      - HA_ALERT_WEBHOOK=${HA_ALERT_WEBHOOK}
     ports:
       - 3000:3000
     volumes:
@@ -102,6 +105,7 @@ services:
       # git pull (config_files in stacks.toml does that).
       - ./grafana/provisioning/dashboards-homelab.yml:/etc/grafana/provisioning/dashboards/homelab.yml:ro
       - ./grafana/provisioning/datasources-homelab.yml:/etc/grafana/provisioning/datasources/homelab.yml:ro
+      - ./grafana/provisioning/alerting-homelab.yml:/etc/grafana/provisioning/alerting/homelab.yml:ro
       - ./grafana/dashboards:/homelab-dashboards:ro
 
   abrp:
