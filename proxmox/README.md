@@ -40,6 +40,18 @@ echo '/storage/cloud  192.168.0.240(rw,sync,no_subtree_check,crossmnt,all_squash
 exportfs -ra
 ```
 
+**Nightly snapshot** (`storage/cloud@<YYYY-MM-DD>`, 14 kept): docker-host's
+OpenCloud backup job stops OpenCloud, then logs in here with its own SSH key
+(`/srv/opencloud-backup/ssh` on docker-host). The key may only run
+`cloud-snapshot.sh` (forced command, any requested command is ignored), only
+from 192.168.0.240, with no shell, forwarding or PTY:
+
+```sh
+install -m 755 proxmox/cloud-snapshot.sh /usr/local/sbin/cloud-snapshot
+# /root/.ssh/authorized_keys is a link to /etc/pve/priv/authorized_keys
+echo 'restrict,from="192.168.0.240",command="/usr/local/sbin/cloud-snapshot" ssh-ed25519 AAAA... opencloud-backup@docker-host' >> /etc/pve/priv/authorized_keys
+```
+
 ## GPU passthrough and shutdown order
 
 No NVIDIA driver on the host. The `.run`-installed 595 driver was removed on

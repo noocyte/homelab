@@ -206,6 +206,7 @@ Immich is the exception: its library and DB dumps are synced straight from
 | `teslamate/` | `teslamate` + `mg_ismart`, `pg_dump -Fc` | `compose/teslamate/dump.sh`, 02:30 (UTC in names) | 14 days |
 | `trip-planner/<date>/` | DB copy + attachments, assets, config | `compose/trip-planner/backup-db.py`, 02:45 | 14 days |
 | `pocket-id/<date>/` | Pocket ID DB copy + uploads (restore also needs the Komodo secret `POCKET_ID_ENCRYPTION_KEY`) | `compose/pocket-id/backup-db.py`, 02:55 | 14 days |
+| `opencloud/` | OpenCloud config + state (`/srv/opencloud`, tar.gz), taken while OpenCloud is stopped, together with the ZFS snapshot of `storage/cloud` | `compose/opencloud/backup.sh`, 02:20 | 14 days |
 | `victoriametrics/latest/` | Full DB, incremental | `vmbackup` sidecar, 02:50 | latest only |
 | `homeassistant/` | HA backups (encrypted by HA, ~1.5 GB each) | HA, ~05:30, over NFS (HA network storage `NASBACKUP`) | HA keeps 10 |
 | `proxmox/dump/` | VM 102 + LXC 100 whole images (vzdump, zstd) | Proxmox backup job, Sun 01:00 | 2 per guest |
@@ -590,7 +591,39 @@ site itself), and the app clients with fixed IDs: `OpenCloudDesktop`
 `opencloudUser`; an admin gets a user-level claim `opencloudAdmin` (user
 claims win over group claims in Pocket ID).
 
-**Updates** (exception to the two-week rule): OpenCloud is on the Rolling
+**First setup on docker-host** (before the first deploy; bind mounts would
+otherwise be created as root, which OpenCloud, running as 1000, can't use):
+
+```sh
+sudo install -d -o 1000 -g 1000 -m 750 /srv/opencloud /srv/opencloud/config /srv/opencloud/data /srv/opencloud/data/storage
+sudo install -d -o 1000 -g 1000 -m 750 /mnt/cloud/users
+sudo install -d -m 700 /srv/opencloud-backup/ssh
+sudo ssh-keygen -t ed25519 -N '' -C opencloud-backup@docker-host -f /srv/opencloud-backup/ssh/id_ed25519
+ssh-keyscan -t ed25519 192.168.0.107 | sudo tee /srv/opencloud-backup/ssh/known_hosts
+```
+
+Then put the public key on pve (`proxmox/README.md` → OpenCloud storage).
+Check the scanned host key against pve's own
+(`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on pve).
+
+**Backup.** OpenCloud's files and its state must be saved together while it
+is stopped. Priority: no file is ever lost; losing shares, spaces and file
+IDs in a disaster is acceptable (files are re-imported, shares redone).
+
+| What | How | When | Kept |
+|---|---|---|---|
+| Stop | `compose/opencloud/backup.sh` (Ofelia, `opencloud-backup` container) stops `opencloud`, runs the next two steps, starts it again | 02:20, about a minute | |
+| Files | ZFS snapshot `storage/cloud@<date>` on pve, via an SSH key that can only run `cloud-snapshot` | nightly | 14 days |
+| State | `/srv/opencloud` → `/mnt/backups/opencloud/opencloud-<date>.tar.gz`, mirrored to Jotta with the other folders | nightly | 14 days |
+
+**Restore.**
+
+| Situation | Steps |
+|---|---|
+| File deleted or overwritten, within 14 days | Copy it from `/storage/cloud/.zfs/snapshot/<date>/users/…` on pve and upload it again through OpenCloud. Never write into the folder while OpenCloud runs. |
+| Bad upgrade or broken OpenCloud | Stop the stack; on pve `zfs rollback -r storage/cloud@<date>`; on docker-host empty `/srv/opencloud` and unpack the same night's `opencloud-<date>.tar.gz` there (`tar -xzpf`, as root); deploy the previous image version. Everything comes back as of that night, shares included. |
+
+ OpenCloud is on the Rolling
 channel, which is free and gets every fix (production releases need a paid
 subscription from April 2027). A release comes about every three weeks and
 is never patched, so follow each one within a few days, one at a time. Before
