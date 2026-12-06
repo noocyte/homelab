@@ -117,6 +117,16 @@
       ],
     },
     {
+      // docker:<version>-cli in compose/opencloud must not be newer than
+      // docker-host's engine (Flatcar updates that with the OS). An older CLI
+      // is fine: client and engine negotiate the API version, and the engine
+      // only needs to still accept the CLI's API (28.4 = 1.51; Docker 29
+      // accepts >= 1.40). No bump needed when Flatcar updates; see
+      // https://docs.docker.com/reference/api/engine/ (API version matrix).
+      matchPackageNames: ['docker'],
+      enabled: false,
+    },
+    {
       // Our own images (:latest, built elsewhere).
       matchPackageNames: ['noocyte/**'],
       enabled: false,

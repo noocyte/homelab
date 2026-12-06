@@ -118,7 +118,8 @@ services:
 
   # Nightly backup job (backup.sh, run by Ofelia): stops opencloud, has pve
   # snapshot storage/cloud, saves /srv/opencloud, starts opencloud again.
-  # Docker CLI matching docker-host's engine; the image has an SSH client.
+  # Docker CLI not newer than docker-host's engine (renovate.json5 has the
+  # reason and docs link); the image has an SSH client.
   # SSH key (opencloud-backup, forced command on pve): /srv/opencloud-backup/ssh.
   backup:
     image: docker:28.4.0-cli

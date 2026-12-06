@@ -164,7 +164,9 @@ image exists. Rules are in `renovate.json5`:
 - `komodo` PRs (label **`manual deploy`**): Komodo doesn't deploy itself;
   deploy on docker-host by hand.
 - Not covered: Immich (`IMMICH_VERSION` pinned in `compose/immich/example.env`; other VM, see `compose/immich/README.md`), FerretDB/DocumentDB
-  (versions tied to Komodo), our own `noocyte/*:latest` images, images
+  (versions tied to Komodo), the `docker:*-cli` image in `compose/opencloud`
+  (must not be newer than docker-host's engine,
+  see the rule in `renovate.json5`), our own `noocyte/*:latest` images, images
   pinned by digest only (osrm), Vector on pve/HA, the Grafana plugin version.
 
 ## Secrets
