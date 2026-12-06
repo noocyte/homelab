@@ -55,3 +55,6 @@ weekly vzdump image of VM 102.
   `MACHINE_LEARNING_MODEL_REVISION: v2` (newer ONNX exports of the same models,
   downloaded once into `/cache/<task>/<model>/v2`). No `.env` or hwaccel changes.
   Snapshot `pre-immich-v3-4-1`.
+- 2026-12-06: v3.4.1 → v3.4.2 (#98). Upstream compose unchanged, only
+  `IMMICH_VERSION`. Images pulled beforehand, about 1 min downtime. Snapshot
+  `pre-immich-v3-4-2`.
