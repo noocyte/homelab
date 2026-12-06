@@ -96,6 +96,7 @@ fi
 local_job komodo          "Komodo"              $DAY  "$B/komodo"          "$(newest_dir  "$B/komodo" '20*')"
 local_job teslamate       "TeslaMate DB"        $DAY  "$B/teslamate"       "$(newest_file "$B/teslamate" 'teslamate-*.dump')"
 local_job trip-planner    "Trip planner"        $DAY  "$B/trip-planner"    "$(newest_dir  "$B/trip-planner" '20*')"
+local_job pocket-id       "Pocket ID"           $DAY  "$B/pocket-id"       "$(newest_dir  "$B/pocket-id" '20*')"
 local_job crafty          "Crafty / Minecraft"  $DAY  "$B/crafty"          "$(newest_file "$B/crafty/nightly" 'crafty-*.tar.gz')"
 local_job homeassistant   "Home Assistant"      $DAY  "$B/homeassistant"   "$(newest_file "$B/homeassistant" '*.tar')"
 # The cabin's HA, over Tailscale → Samba share "Cabin" on the NAS (see README).
