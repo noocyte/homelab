@@ -117,6 +117,13 @@
       ],
     },
     {
+      // docker:<version>-cli in compose/opencloud must match docker-host's
+      // engine, which Flatcar updates with the OS. Bump it by hand to the
+      // engine version (`docker version` on docker-host), not to the newest.
+      matchPackageNames: ['docker'],
+      enabled: false,
+    },
+    {
       // Our own images (:latest, built elsewhere).
       matchPackageNames: ['noocyte/**'],
       enabled: false,
