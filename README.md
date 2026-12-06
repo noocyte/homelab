@@ -187,6 +187,7 @@ Stored as Komodo Variables (secret), used in `komodo/sync/stacks.toml` as
 | `HA_BACKUP_WEBHOOK` | backup (`backup-status.sh` → HA automation "Backup status"; `http://192.168.0.63:8123/api/webhook/<id>`) |
 | `POCKET_ID_ENCRYPTION_KEY` | pocket-id (encrypts the signing keys in its DB; **must** be the original key) |
 | `TRAEFIK_CF_DNS_API_TOKEN` | traefik (Cloudflare token `traefik-acme`: Zone DNS Edit on famnygaard.com only, for the Let's Encrypt DNS challenge) |
+| `OPENCLOUD_IMPORT_RCLONE_PASS` | opencloud (`onedrive-import`: app token of jarle, rclone-obscured, expires 2027-06; temporary) |
 | `HA_ALERT_WEBHOOK` | teslamate (Grafana alerting → HA automation "Homelab alerts"; `http://192.168.0.63:8123/api/webhook/<id>`, local only; id in `~/.config/homelab/ha-alerts-webhook.txt`) |
 
 Not in Komodo: `secrets/komodo.env` (Komodo's own DB/admin/JWT secrets,
@@ -610,6 +611,17 @@ and check the host key fingerprint against pve's.
 | Bad upgrade | Stop the stack; on pve `zfs rollback -r storage/cloud@<date>`; on docker-host replace `/srv/opencloud` with the same night's tarball (`tar -xzpf`, as root); deploy the previous image |
 
 Never write into `/mnt/cloud` directly while OpenCloud runs.
+
+**OneDrive import** (temporary): `onedrive-import` copies jarle's OneDrive
+copy (`/mnt/backups/onedrive/jarle`) into his personal space every night at
+04:00 (`compose/opencloud/onedrive-import.sh`). Skips `Bilder`, `SkyDrive
+camera roll`, `Videoer` (in Immich); copies new and changed files, never
+deletes, never overwrites a newer file in OpenCloud. Auth: OpenCloud app
+token (6 months), Komodo secret `OPENCLOUD_IMPORT_RCLONE_PASS` (rclone-obscured;
+plain token in `~/.config/homelab/opencloud-import.env`). Run by hand:
+`docker exec onedrive-import sh /scripts/onedrive-import.sh`. When OneDrive
+is cancelled: remove the service, its secret, `compose/backup/onedrive.sh`
+and its status row.
 
 ## Remote access (Tailscale)
 

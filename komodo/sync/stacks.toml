@@ -333,9 +333,11 @@ run_directory = "compose/opencloud"
 config_files = [
   { path = "config/csp.yaml", requires = "redeploy" },
   { path = "backup.sh", requires = "redeploy" },
+  { path = "onedrive-import.sh", requires = "redeploy" },
 ]
 environment = """
 OPENCLOUD_WEB_CLIENT_ID = b0789737-f4a8-4828-ab71-f80d5e1d072b
+OPENCLOUD_IMPORT_RCLONE_PASS = [[OPENCLOUD_IMPORT_RCLONE_PASS]]
 """
 # Reload Ofelia's jobs (opencloud-backup).
 post_deploy.command = "docker restart backup-scheduler || echo 'backup-scheduler not running yet - skipped'"

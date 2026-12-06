@@ -136,6 +136,31 @@ services:
       ofelia.job-exec.opencloud-backup.schedule: "0 20 2 * * *"
       ofelia.job-exec.opencloud-backup.command: "sh /scripts/backup.sh"
 
+  # Temporary, until OneDrive is cancelled: nightly one-way copy of jarle's
+  # OneDrive into OpenCloud (onedrive-import.sh, 04:00). Remove together with
+  # compose/backup/onedrive.sh and the Komodo secret OPENCLOUD_IMPORT_RCLONE_PASS.
+  # Containers on docker-host resolve via 1.1.1.1, hence the hosts entry.
+  onedrive-import:
+    image: rclone/rclone:1
+    container_name: onedrive-import
+    entrypoint: ["sleep", "infinity"]
+    restart: unless-stopped
+    extra_hosts:
+      - cloud.famnygaard.com:192.168.0.240
+    environment:
+      - RCLONE_CONFIG_OC_TYPE=webdav
+      - RCLONE_CONFIG_OC_VENDOR=infinitescale
+      - RCLONE_CONFIG_OC_URL=https://cloud.famnygaard.com/dav/spaces/863380bd-60ca-4dbe-a81b-174bb4cdc45b$$838f4ebf-e706-4f2d-9be5-ce33f7c13c90
+      - RCLONE_CONFIG_OC_USER=jarle
+      - RCLONE_CONFIG_OC_PASS=${OPENCLOUD_IMPORT_RCLONE_PASS}
+    volumes:
+      - /mnt/backups/onedrive/jarle:/source:ro
+      - .:/scripts:ro
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.onedrive-import.schedule: "0 0 4 * * *"
+      ofelia.job-exec.onedrive-import.command: "sh /scripts/onedrive-import.sh"
+
 networks:
   traefik:
     external: true
