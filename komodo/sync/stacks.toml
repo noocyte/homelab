@@ -320,3 +320,17 @@ config_files = [{ path = "traefik.yml", requires = "redeploy" }]
 environment = """
 TRAEFIK_CF_DNS_API_TOKEN = [[TRAEFIK_CF_DNS_API_TOKEN]]
 """
+
+[[stack]]
+name = "opencloud"
+deploy = true
+tags = ["apps", "gitops"]
+[stack.config]
+server = "docker-host"
+repo = "noocyte/homelab"
+branch = "main"
+run_directory = "compose/opencloud"
+config_files = [{ path = "config/csp.yaml", requires = "redeploy" }]
+environment = """
+OPENCLOUD_WEB_CLIENT_ID = b0789737-f4a8-4828-ab71-f80d5e1d072b
+"""

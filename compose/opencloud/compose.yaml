@@ -1,0 +1,121 @@
+# OpenCloud: family files (replaces OneDrive). https://cloud.famnygaard.com,
+# LAN and Tailscale only (Traefik; Pi-hole + Tailscale split DNS). See
+# README → "Files (OpenCloud)".
+#
+# Rolling channel (opencloud-rolling): followed within days of each release,
+# one release at a time, after reading the release notes and taking a ZFS
+# snapshot of storage/cloud plus a copy of /srv/opencloud. No downgrades.
+#
+# Files: posixfs on /mnt/cloud/users (NFS from pve, storage/cloud). The bind
+# mount does not create the folder, so OpenCloud won't start if the share
+# isn't mounted. Nothing else may write there while OpenCloud runs.
+# State: /srv/opencloud/config (opencloud.yaml with generated secrets) and
+# /srv/opencloud/data (NATS, search index, thumbnails cache, IDM).
+#
+# Login: Pocket ID only (built-in IdP off). Accounts are created on first
+# login; the role comes from the opencloud_role claim (Pocket ID group
+# familie = opencloudUser, user-level override for admins).
+services:
+  opencloud:
+    image: opencloudeu/opencloud-rolling:9.2.0
+    container_name: opencloud
+    user: "1000:1000"
+    restart: unless-stopped
+    entrypoint: ["/bin/sh"]
+    command: ["-c", "opencloud init || true; opencloud server"]
+    networks:
+      - traefik
+      - thumbnails
+    environment:
+      OC_URL: https://cloud.famnygaard.com
+      OC_LOG_LEVEL: info
+      OC_LOG_PRETTY: "false"
+      OC_LOG_COLOR: "false"
+      OC_INSECURE: "false"
+      PROXY_TLS: "false"
+      PROXY_ENABLE_BASIC_AUTH: "false"
+      IDM_CREATE_DEMO_USERS: "false"
+      FRONTEND_CHECK_FOR_UPDATES: "false"
+      PROXY_CSP_CONFIG_FILE_LOCATION: /etc/opencloud-repo/csp.yaml
+      OC_EXCLUDE_RUN_SERVICES: idp,thumbnails
+      WEBDAV_THUMBNAILS_GENERATOR_URL: http://thumbnails:9186
+      OC_OIDC_ISSUER: https://identity.famnygaard.com
+      PROXY_OIDC_ISSUER: https://identity.famnygaard.com
+      WEB_OIDC_CLIENT_ID: ${OPENCLOUD_WEB_CLIENT_ID}
+      WEB_OIDC_AUTHORITY: https://identity.famnygaard.com
+      WEB_OIDC_METADATA_URL: https://identity.famnygaard.com/.well-known/openid-configuration
+      WEB_OIDC_RESPONSE_TYPE: code
+      WEB_OIDC_SCOPE: openid profile email groups
+      PROXY_OIDC_CLIENT_ID: ${OPENCLOUD_WEB_CLIENT_ID}
+      PROXY_OIDC_REWRITE_WELLKNOWN: "true"
+      PROXY_OIDC_ACCESS_TOKEN_VERIFY_METHOD: none
+      PROXY_AUTOPROVISION_ACCOUNTS: "true"
+      PROXY_AUTOPROVISION_CLAIM_USERNAME: preferred_username
+      PROXY_AUTOPROVISION_CLAIM_EMAIL: email
+      PROXY_AUTOPROVISION_CLAIM_DISPLAYNAME: name
+      PROXY_AUTOPROVISION_CLAIM_GROUPS: groups
+      PROXY_USER_OIDC_CLAIM: preferred_username
+      PROXY_USER_CS3_CLAIM: username
+      PROXY_ROLE_ASSIGNMENT_DRIVER: oidc
+      PROXY_ROLE_ASSIGNMENT_OIDC_CLAIM: opencloud_role
+      GRAPH_ASSIGN_DEFAULT_USER_ROLE: "false"
+      GRAPH_USERNAME_MATCH: none
+      OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD: "true"
+      OC_ENABLE_GUEST_LINKS: "false"
+    volumes:
+      - /srv/opencloud/config:/etc/opencloud
+      - /srv/opencloud/data:/var/lib/opencloud
+      - type: bind
+        source: /mnt/cloud/users
+        target: /var/lib/opencloud/storage/users
+        bind:
+          create_host_path: false
+      - ./config:/etc/opencloud-repo:ro
+    depends_on:
+      thumbnails:
+        condition: service_healthy
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.opencloud.rule: Host(`cloud.famnygaard.com`)
+      traefik.http.routers.opencloud.entrypoints: websecure
+      traefik.http.routers.opencloud.tls.certresolver: letsencrypt
+      traefik.http.routers.opencloud.middlewares: opencloud-hsts
+      traefik.http.middlewares.opencloud-hsts.headers.stsSeconds: "31536000"
+      traefik.http.services.opencloud.loadbalancer.server.port: "9200"
+
+  # Thumbnails in a container of their own, as in opencloud-compose: decoding
+  # untrusted images happens without access to config, secrets or files.
+  # Reachable only on the internal network "thumbnails".
+  thumbnails:
+    image: opencloudeu/opencloud-rolling:9.2.0
+    container_name: opencloud-thumbnails
+    user: "1000:1000"
+    restart: unless-stopped
+    command: ["thumbnails", "server"]
+    environment:
+      THUMBNAILS_HTTP_ADDR: 0.0.0.0:9186
+      MICRO_REGISTRY: memory
+      OC_LOG_LEVEL: info
+      OC_LOG_PRETTY: "false"
+      OC_LOG_COLOR: "false"
+    networks:
+      - thumbnails
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "opencloud", "thumbnails", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+networks:
+  traefik:
+    external: true
+  thumbnails:
+    internal: true
