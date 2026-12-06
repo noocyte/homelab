@@ -115,6 +115,7 @@ deploying the app, or stop it first.
 |---|---|
 | backup | `rclone.conf` → `/srv/rclone/rclone.conf` (mode 600). The crypt password is in the password manager; the Jottacloud token can be recreated with `rclone config`. |
 | trip-planner | a dated folder from `/mnt/backups/trip-planner/` → `/srv/trip-planner/storage/`, see `backup-db.py` |
+| pocket-id | a dated folder from `/mnt/backups/pocket-id/` → `/srv/pocket-id/data/`, see `compose/pocket-id/backup-db.py`; needs the original `POCKET_ID_ENCRYPTION_KEY` |
 | crafty | newest `/mnt/backups/crafty/nightly/crafty-<date>.tar.gz` → `/srv/crafty`, see `compose/crafty/backup.py` |
 | teslamate | Postgres dump (`pg_dump`) → restore into the `database` service, see "Migrating TeslaMate" |
 
@@ -182,6 +183,7 @@ Stored as Komodo Variables (secret), used in `komodo/sync/stacks.toml` as
 | `UNPOLLER_UNIFI_PASS` | unpoller (UniFi local account `unpoller`, View Only) |
 | `PVE_EXPORTER_TOKEN` | pve-exporter (Proxmox API token `prometheus@pve!exporter`, PVEAuditor - read-only) |
 | `HA_BACKUP_WEBHOOK` | backup (`backup-status.sh` → HA automation "Backup status"; `http://192.168.0.63:8123/api/webhook/<id>`) |
+| `POCKET_ID_ENCRYPTION_KEY` | pocket-id (encrypts the signing keys in its DB; **must** be the original key) |
 | `HA_ALERT_WEBHOOK` | teslamate (Grafana alerting → HA automation "Homelab alerts"; `http://192.168.0.63:8123/api/webhook/<id>`, local only; id in `~/.config/homelab/ha-alerts-webhook.txt`) |
 
 Not in Komodo: `secrets/komodo.env` (Komodo's own DB/admin/JWT secrets,
@@ -308,6 +310,7 @@ redeploying the backup stack between 02:30 and ~03:15.
 | 8080 | Pi-hole admin (`/admin`) |
 | 9120 | Komodo |
 | 8300 | trip-planner |
+| 1411 (127.0.0.1 only) | Pocket ID (public via identity.famnygaard.com, cloudflared) |
 | 3010 | Immich Public Proxy (shared links, public via share.famnygaard.com) |
 | 8200 | weatherrouter |
 | 4000 / 3000 | TeslaMate / Grafana |
@@ -492,6 +495,52 @@ the file goes in `/addon_configs/<repo>_vector/vector.yaml`, e.g. with the
 SSH add-on). Like pve it only forwards; the schema is applied on docker-host.
 Auto-update is off for the add-on: it is a one-person project with a
 prebuilt image, so update it deliberately.
+
+## Login (Pocket ID)
+
+`compose/pocket-id` is the one login for the family: passkeys only (Face ID,
+fingerprint, Windows Hello), no passwords. It runs at
+**https://identity.famnygaard.com**, public through the Cloudflare tunnel only
+(port 1411 is published on 127.0.0.1 for cloudflared, nothing else on the
+LAN reaches it). Rollout plan: Pocket ID, then Cloudflare Access, Immich,
+OpenCloud, then Grafana/Proxmox/Komodo/TRIP.
+
+- **`APP_URL` must never change**: passkeys are bound to `identity.famnygaard.com`.
+- **Admin**: a per-user flag in Pocket ID, checked on every admin API call.
+  No Cloudflare Access in front (Cloudflare Access will itself log in
+  through Pocket ID).
+- **Client IPs**: `TRUSTED_PLATFORM=CF-Connecting-IP`, so the audit log and
+  rate limits see the real address. Safe only because the port is not
+  reachable except through the tunnel.
+- **Email login codes**: off (no SMTP). Login codes are made by the admin
+  only, valid 1 hour (the shortest choice).
+- **Keys**: the token signing keys are in the database, encrypted with the
+  Komodo secret `POCKET_ID_ENCRYPTION_KEY`. A restore needs the backup
+  **and** that key (password manager).
+- **Alerts** (Grafana → HA → phone, from the request lines in VictoriaLogs;
+  Pocket ID's audit log itself is only in its database): a passkey added,
+  and a one-time login code used.
+- **Updates**: Renovate as usual; ghcr.io gives no release dates, so check
+  the release age. Security releases go in without the two-week wait.
+
+**First setup** (once): open `https://identity.famnygaard.com/setup` and create the
+admin account with a passkey. Then Settings → Application Configuration:
+app name, and confirm email login codes are off. Create the group
+`familie`; every app client is limited to it (Allowed User Groups).
+
+**Add a family member:**
+
+1. Users → Add: username, name, email (the same email as in Immich).
+   Groups: `familie`.
+2. ⋯ → Login Code, 1 hour. Send the link directly (not by email to a
+   shared inbox).
+3. They open it on their phone and create a passkey. A PC passkey can be
+   added later from their profile.
+
+Needs a phone with iOS 16+ or Android 9+ and a screen lock.
+
+**Remove access**: disable the user, or remove them from `familie`. Also
+disable them in each app (Immich, OpenCloud) to end open sessions.
 
 ## Remote access (Tailscale)
 

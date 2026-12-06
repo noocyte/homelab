@@ -121,4 +121,13 @@ apps = [
     service  = "http://192.168.0.240:3010"
     access   = "public"
   },
+  {
+    key      = "pocket_id"
+    name     = "Pocket ID"
+    hostname = "identity.famnygaard.com"
+    service  = "http://127.0.0.1:1411"
+    access   = "family"
+    tier     = "admin"
+    icon     = "pocket-id"
+  },
 ]
