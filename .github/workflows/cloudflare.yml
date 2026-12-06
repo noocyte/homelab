@@ -21,6 +21,8 @@ env:
   TF_VAR_family_emails: ${{ secrets.CLOUDFLARE_FAMILY_EMAILS }}
   TF_VAR_cabin_ip: ${{ secrets.CLOUDFLARE_CABIN_IP }}
   TF_VAR_admin_emails: ${{ secrets.CLOUDFLARE_ADMIN_EMAILS }}
+  TF_VAR_pocket_id_client_id: ${{ secrets.POCKET_ID_CF_CLIENT_ID }}
+  TF_VAR_pocket_id_client_secret: ${{ secrets.POCKET_ID_CF_CLIENT_SECRET }}
   AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
   AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
   AWS_ENDPOINT_URL_S3: https://4f02188557b4bf21d237feb6eaf4a940.r2.cloudflarestorage.com
