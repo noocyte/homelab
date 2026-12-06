@@ -167,3 +167,60 @@ groups:
               expression: A
               conditions:
                 - evaluator: { type: gt, params: [30] }
+
+  # Pocket ID keeps its audit log in its database only; its HTTP request
+  # lines (JSON, in VictoriaLogs) show the events that matter by route.
+  - orgId: 1
+    name: pocket-id
+    folder: Homelab
+    interval: 1m
+    rules:
+      - uid: pocket-id-passkey-added
+        title: Pocket ID passkey added
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          summary: 'A passkey was added to a Pocket ID account from {{ .Labels.ip }}. If nobody in the family just did this: Pocket ID → Audit Log.'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: victorialogs
+            model:
+              refId: A
+              queryType: stats
+              expr: 'service:"pocket-id" container:"pocket-id" | unpack_json fields (msg, method, route, status, ip) | filter msg:="HTTP request completed" method:=POST route:="/api/webauthn/register/finish" status:=200 | stats by (ip) count() as n'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+      - uid: pocket-id-login-code-used
+        title: Pocket ID login code used
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          summary: 'A one-time login code was used to sign in to Pocket ID from {{ .Labels.ip }}. Expected only when a new family member sets up a passkey; otherwise: Pocket ID → Audit Log.'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: victorialogs
+            model:
+              refId: A
+              queryType: stats
+              expr: 'service:"pocket-id" container:"pocket-id" | unpack_json fields (msg, method, route, status, ip) | filter msg:="HTTP request completed" method:=POST route:="/api/one-time-access-token/:token" status:=200 | stats by (ip) count() as n'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
