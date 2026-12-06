@@ -63,3 +63,15 @@ variable "admin_emails" {
   type        = list(string)
   sensitive   = true
 }
+
+variable "pocket_id_client_id" {
+  description = "Client ID of the \"Cloudflare Access\" client in Pocket ID. Secret: TF_VAR_pocket_id_client_id."
+  type        = string
+  sensitive   = true
+}
+
+variable "pocket_id_client_secret" {
+  description = "Client secret of the \"Cloudflare Access\" client in Pocket ID. Secret: TF_VAR_pocket_id_client_secret, never in git."
+  type        = string
+  sensitive   = true
+}

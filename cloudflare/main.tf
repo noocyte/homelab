@@ -130,3 +130,25 @@ resource "cloudflare_zero_trust_access_application" "launcher" {
     { id = cloudflare_zero_trust_access_policy.at_home.id, precedence = 2 },
   ]
 }
+
+# --- Login methods ----------------------------------------------------------
+# Pocket ID (compose/pocket-id) as a login method next to the email code
+# (one-time PIN, managed in the dashboard). Client "Cloudflare Access" in
+# Pocket ID: confidential, PKCE on, allowed group familie.
+
+resource "cloudflare_zero_trust_access_identity_provider" "pocket_id" {
+  account_id = local.account_id
+  name       = "Pocket ID"
+  type       = "oidc"
+  config = {
+    client_id        = var.pocket_id_client_id
+    client_secret    = var.pocket_id_client_secret
+    auth_url         = "https://identity.famnygaard.com/authorize"
+    token_url        = "https://identity.famnygaard.com/api/oidc/token"
+    certs_url        = "https://identity.famnygaard.com/.well-known/jwks.json"
+    scopes           = ["openid", "email", "profile", "groups"]
+    claims           = ["preferred_username", "groups"]
+    email_claim_name = "email"
+    pkce_enabled     = true
+  }
+}
