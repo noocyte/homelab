@@ -106,6 +106,17 @@
       ],
     },
     {
+      // OpenCloud Rolling: a release about every three weeks, never patched,
+      // so follow each one within days (exception to the 14-day rule), majors
+      // included. Both containers in the stack use the same image.
+      matchPackageNames: ['opencloudeu/opencloud-rolling'],
+      minimumReleaseAge: '2 days',
+      dependencyDashboardApproval: false,
+      prBodyNotes: [
+        '**Before merging:** read the release notes of this release (look for "action required"), take a ZFS snapshot of `storage/cloud` on pve and copy `/srv/opencloud` on docker-host. OpenCloud cannot be downgraded: going back means restoring both. One release at a time, no skipping.',
+      ],
+    },
+    {
       // Our own images (:latest, built elsewhere).
       matchPackageNames: ['noocyte/**'],
       enabled: false,

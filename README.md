@@ -309,7 +309,7 @@ redeploying the backup stack between 02:30 and ~03:15.
 | Port | App |
 |---|---|
 | 53 tcp/udp | Pi-hole DNS |
-| 80 / 443 | Traefik: HTTPS for LAN/Tailscale-only apps (OpenCloud), Let's Encrypt via Cloudflare DNS; 80 only redirects |
+| 80 / 443 | Traefik: HTTPS for LAN/Tailscale-only apps (OpenCloud at cloud.famnygaard.com), Let's Encrypt via Cloudflare DNS; 80 only redirects |
 | 8080 | Pi-hole admin (`/admin`) |
 | 9120 | Komodo |
 | 8300 | trip-planner |
@@ -563,6 +563,40 @@ Needs a phone with iOS 16+ or Android 9+ and a screen lock.
 
 **Remove access**: disable the user, or remove them from `familie`. Also
 disable them in each app (Immich, OpenCloud) to end open sessions.
+
+## Files (OpenCloud)
+
+`compose/opencloud` replaces OneDrive: **https://cloud.famnygaard.com**, on
+the LAN and over Tailscale only. There is no Cloudflare tunnel, so Cloudflare
+never sees the files.
+
+| Piece | Where |
+|---|---|
+| Files | posixfs: a plain folder tree in ZFS `storage/cloud` on pve, NFS → `/mnt/cloud` on docker-host, `/mnt/cloud/users` in the container. Nothing else may write there while OpenCloud runs. |
+| State | `/srv/opencloud/config` (`opencloud.yaml`, generated secrets) and `/srv/opencloud/data` (NATS, search, IDM, caches) |
+| HTTPS | Traefik (`compose/traefik`), Let's Encrypt |
+| Name | Pi-hole local record `cloud.famnygaard.com → 192.168.0.240` (both Pi-holes); Tailscale split DNS `famnygaard.com → 192.168.0.240`. Phones with private DNS on need Tailscale on, also at home. |
+| Login | Pocket ID only. Accounts are created on first login (`preferred_username`). |
+| Thumbnails | Separate locked-down container (`opencloud-thumbnails`), internal network only |
+
+**Pocket ID clients** (all **public** with PKCE, allowed group `familie`):
+"OpenCloud" (web, client ID in `komodo/sync/stacks.toml`; callbacks `/`,
+`/oidc-callback.html`, `/oidc-silent-redirect.html`, logout callback the
+site itself), and the app clients with fixed IDs: `OpenCloudDesktop`
+(`http://127.0.0.1`, `http://localhost`), `OpenCloudAndroid`
+(`oc://android.opencloud.eu`), `OpenCloudIOS` (`oc://ios.opencloud.eu`).
+
+**Roles** come from the `opencloud_role` claim: group `familie` =
+`opencloudUser`; an admin gets a user-level claim `opencloudAdmin` (user
+claims win over group claims in Pocket ID).
+
+**Updates** (exception to the two-week rule): OpenCloud is on the Rolling
+channel, which is free and gets every fix (production releases need a paid
+subscription from April 2027). A release comes about every three weeks and
+is never patched, so follow each one within a few days, one at a time. Before
+merging: read the release notes ("action required"), take a ZFS snapshot of
+`storage/cloud` and a copy of `/srv/opencloud`. No downgrades: going back
+means restoring both. Keep both images in the stack on the same tag.
 
 ## Remote access (Tailscale)
 

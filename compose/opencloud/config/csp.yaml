@@ -1,0 +1,45 @@
+# Content Security Policy for the OpenCloud web UI (PROXY_CSP_CONFIG_FILE_LOCATION).
+# From opencloud-compose's config/opencloud/csp.yaml, with Pocket ID as the
+# only external login and no office/companion/update/map services.
+directives:
+  child-src:
+    - "'self'"
+  connect-src:
+    - "'self'"
+    - "blob:"
+    - "https://identity.famnygaard.com/"
+    - "wss://identity.famnygaard.com"
+  default-src:
+    - "'none'"
+  font-src:
+    - "'self'"
+  frame-ancestors:
+    - "'self'"
+  frame-src:
+    - "'self'"
+    - "blob:"
+    - "https://identity.famnygaard.com/"
+  img-src:
+    - "'self'"
+    - "data:"
+    - "blob:"
+    - "https://identity.famnygaard.com/"
+  manifest-src:
+    - "'self'"
+  media-src:
+    - "'self'"
+    - "blob:"
+  object-src:
+    - "'self'"
+    - "blob:"
+  script-src:
+    - "'self'"
+    - "'unsafe-inline'"
+    - "https://identity.famnygaard.com/"
+  style-src:
+    - "'self'"
+    - "'unsafe-inline'"
+    - "blob:"
+  worker-src:
+    - "'self'"
+    - "blob:"
