@@ -290,3 +290,19 @@ server = "docker-host"
 repo = "noocyte/homelab"
 branch = "main"
 run_directory = "compose/mcp"
+
+[[stack]]
+name = "pocket-id"
+deploy = true
+tags = ["infra", "gitops"]
+[stack.config]
+server = "docker-host"
+repo = "noocyte/homelab"
+branch = "main"
+run_directory = "compose/pocket-id"
+config_files = [{ path = "backup-db.py", requires = "redeploy" }]
+environment = """
+POCKET_ID_ENCRYPTION_KEY = [[POCKET_ID_ENCRYPTION_KEY]]
+"""
+# Reload Ofelia's jobs (pocket-id-backup).
+post_deploy.command = "docker restart backup-scheduler || echo 'backup-scheduler not running yet - skipped'"

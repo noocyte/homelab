@@ -1,0 +1,50 @@
+# Pocket ID - passkey login (OpenID Connect) for the family, the one login
+# for Cloudflare Access, Immich, OpenCloud and more. See README → "Login
+# (Pocket ID)".
+#
+# Public as https://id.famnygaard.com through the Cloudflare tunnel only:
+# the port is published on 127.0.0.1, where cloudflared (host network)
+# reaches it. Nothing else on the LAN can, which is what makes trusting
+# Cloudflare's CF-Connecting-IP header for the client IP safe.
+#
+# APP_URL must never change: passkeys are bound to the domain.
+#
+# Data: /srv/pocket-id/data (SQLite DB in WAL mode + uploads). The signing
+# keys are in the DB, encrypted with POCKET_ID_ENCRYPTION_KEY (Komodo
+# secret, copy in the password manager): a restore needs both.
+# Backup: backup-db.py at 02:55 → /mnt/backups/pocket-id/<date>/ (ZFS),
+#         the backup stack mirrors that to Jottacloud at 03:00.
+services:
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:v2.19.3
+    container_name: pocket-id
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:1411:1411
+    environment:
+      - APP_URL=https://id.famnygaard.com
+      - ENCRYPTION_KEY=${POCKET_ID_ENCRYPTION_KEY}
+      - TRUSTED_PLATFORM=CF-Connecting-IP
+      - ANALYTICS_DISABLED=true
+      - LOG_JSON=true
+      - TZ=Europe/Oslo
+    volumes:
+      - /srv/pocket-id/data:/app/data
+
+  # Idle Python container for the nightly DB backup (the Pocket ID image has
+  # neither Python nor the sqlite3 CLI). Runs as Pocket ID's user (1000) so
+  # it can open the WAL database.
+  backup:
+    image: python:3.13-alpine
+    container_name: pocket-id-backup
+    entrypoint: ["sleep", "infinity"]
+    restart: unless-stopped
+    user: "1000:1000"
+    volumes:
+      - /srv/pocket-id/data:/data
+      - /mnt/backups/pocket-id:/backups
+      - .:/scripts:ro
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.pocket-id-backup.schedule: "0 55 2 * * *"
+      ofelia.job-exec.pocket-id-backup.command: "python /scripts/backup-db.py"
