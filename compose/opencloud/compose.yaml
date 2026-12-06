@@ -121,7 +121,7 @@ services:
   # Docker CLI matching docker-host's engine; the image has an SSH client.
   # SSH key (opencloud-backup, forced command on pve): /srv/opencloud-backup/ssh.
   backup:
-    image: docker:28.4.0-cli
+    image: docker:28.5.2-cli
     container_name: opencloud-backup
     entrypoint: ["sleep", "infinity"]
     restart: unless-stopped
