@@ -184,6 +184,7 @@ Stored as Komodo Variables (secret), used in `komodo/sync/stacks.toml` as
 | `PVE_EXPORTER_TOKEN` | pve-exporter (Proxmox API token `prometheus@pve!exporter`, PVEAuditor - read-only) |
 | `HA_BACKUP_WEBHOOK` | backup (`backup-status.sh` → HA automation "Backup status"; `http://192.168.0.63:8123/api/webhook/<id>`) |
 | `POCKET_ID_ENCRYPTION_KEY` | pocket-id (encrypts the signing keys in its DB; **must** be the original key) |
+| `TRAEFIK_CF_DNS_API_TOKEN` | traefik (Cloudflare token `traefik-acme`: Zone DNS Edit on famnygaard.com only, for the Let's Encrypt DNS challenge) |
 | `HA_ALERT_WEBHOOK` | teslamate (Grafana alerting → HA automation "Homelab alerts"; `http://192.168.0.63:8123/api/webhook/<id>`, local only; id in `~/.config/homelab/ha-alerts-webhook.txt`) |
 
 Not in Komodo: `secrets/komodo.env` (Komodo's own DB/admin/JWT secrets,
@@ -308,6 +309,7 @@ redeploying the backup stack between 02:30 and ~03:15.
 | Port | App |
 |---|---|
 | 53 tcp/udp | Pi-hole DNS |
+| 80 / 443 | Traefik: HTTPS for LAN/Tailscale-only apps (OpenCloud), Let's Encrypt via Cloudflare DNS; 80 only redirects |
 | 8080 | Pi-hole admin (`/admin`) |
 | 9120 | Komodo |
 | 8300 | trip-planner |

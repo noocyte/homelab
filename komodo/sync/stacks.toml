@@ -306,3 +306,17 @@ POCKET_ID_ENCRYPTION_KEY = [[POCKET_ID_ENCRYPTION_KEY]]
 """
 # Reload Ofelia's jobs (pocket-id-backup).
 post_deploy.command = "docker restart backup-scheduler || echo 'backup-scheduler not running yet - skipped'"
+
+[[stack]]
+name = "traefik"
+deploy = true
+tags = ["infra", "gitops"]
+[stack.config]
+server = "docker-host"
+repo = "noocyte/homelab"
+branch = "main"
+run_directory = "compose/traefik"
+config_files = [{ path = "traefik.yml", requires = "redeploy" }]
+environment = """
+TRAEFIK_CF_DNS_API_TOKEN = [[TRAEFIK_CF_DNS_API_TOKEN]]
+"""
