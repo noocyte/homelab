@@ -10,7 +10,9 @@
 # mount does not create the folder, so OpenCloud won't start if the share
 # isn't mounted. Nothing else may write there while OpenCloud runs.
 # State: /srv/opencloud/config (opencloud.yaml with generated secrets) and
-# /srv/opencloud/data (NATS, search index, thumbnails cache, IDM).
+# /srv/opencloud/data (NATS, search index, IDM).
+# Backup: backup.sh at 02:20 (stop, ZFS snapshot on pve, state → /mnt/backups/
+# opencloud), Jotta at 03:00 (compose/backup). README → "Files (OpenCloud)".
 #
 # Login: Pocket ID only (built-in IdP off). Accounts are created on first
 # login; the role comes from the opencloud_role claim (Pocket ID group
@@ -113,6 +115,28 @@ services:
       timeout: 5s
       retries: 10
       start_period: 5s
+
+  # Nightly backup job (backup.sh, run by Ofelia): stops opencloud, has pve
+  # snapshot storage/cloud, saves /srv/opencloud, starts opencloud again.
+  # Docker CLI matching docker-host's engine; the image has an SSH client.
+  # SSH key (opencloud-backup, forced command on pve): /srv/opencloud-backup/ssh.
+  backup:
+    image: docker:28.4.0-cli
+    container_name: opencloud-backup
+    entrypoint: ["sleep", "infinity"]
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Oslo
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /srv/opencloud:/source:ro
+      - /srv/opencloud-backup/ssh:/ssh:ro
+      - /mnt/backups/opencloud:/backups
+      - .:/scripts:ro
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.opencloud-backup.schedule: "0 20 2 * * *"
+      ofelia.job-exec.opencloud-backup.command: "sh /scripts/backup.sh"
 
 networks:
   traefik:

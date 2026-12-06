@@ -330,7 +330,12 @@ server = "docker-host"
 repo = "noocyte/homelab"
 branch = "main"
 run_directory = "compose/opencloud"
-config_files = [{ path = "config/csp.yaml", requires = "redeploy" }]
+config_files = [
+  { path = "config/csp.yaml", requires = "redeploy" },
+  { path = "backup.sh", requires = "redeploy" },
+]
 environment = """
 OPENCLOUD_WEB_CLIENT_ID = b0789737-f4a8-4828-ab71-f80d5e1d072b
 """
+# Reload Ofelia's jobs (opencloud-backup).
+post_deploy.command = "docker restart backup-scheduler || echo 'backup-scheduler not running yet - skipped'"
