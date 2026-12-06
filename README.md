@@ -531,6 +531,23 @@ admin account with a passkey. Then Settings → Application Configuration:
 app name, and confirm email login codes are off. Create the group
 `familie`; every app client is limited to it (Allowed User Groups).
 
+**Apps that log in with Pocket ID** (one client each in Pocket ID, all
+limited to the group `familie`; a user outside `familie` is refused):
+
+| App | Client | Set up where | Note |
+|---|---|---|---|
+| Cloudflare Access | "Cloudflare Access", confidential, PKCE | `cloudflare/` (OpenTofu), secrets in GitHub | Login method next to the email code; policies still match emails |
+| Immich | "Immich", confidential, PKCE; callbacks `https://photos.famnygaard.com/auth/login`, `https://photos.famnygaard.com/user-settings`, `app.immich:///oauth-callback` | Immich: Administration → Settings → Authentication → OAuth (VM 102, by hand) | Auto-register on; existing accounts link by email |
+
+Client IDs and secrets: password manager, plus
+`~/.config/homelab/pocket-id-<app>.env` on the desktop.
+
+**Immich phone app**: server URL `http://192.168.0.52:2283` (works at home
+and over Tailscale). `photos.famnygaard.com` is behind Cloudflare Access,
+which the app can't log in through. The Pocket ID login opens in the
+browser and returns to the app. If OAuth breaks, password login can be
+turned back on with `immich-admin enable-password-login` on plex-enc.
+
 **Add a family member:**
 
 1. Users → Add: username, name, email (the same email as in Immich).
