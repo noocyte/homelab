@@ -216,6 +216,7 @@ Immich is the exception: its library and DB dumps are synced straight from
 | `crafty/server-backups/` | Crafty's own per-server backups | Crafty's UI | Crafty's setting |
 | `proxmox/host/` | Proxmox host config | `proxmox/pve-config-backup.sh`, 01:30 | 14 days |
 | *(archive)* | `/storage/shares/archive`: personal archive from the old NAS (KNX project, code, old configs) | by hand | changed/deleted kept in `jottacrypt:archive/personal-archive/<date>` |
+| *(OpenCloud files)* | `storage/cloud`: tonight's ZFS snapshot (02:20, OpenCloud stopped), read from `/mnt/cloud/.zfs/snapshot/<date>` | `backup.sh` → `jottacrypt:cloud`, 03:00 | changed/deleted kept forever in `jottacrypt:archive/cloud/<date>`; ZFS snapshots 14 days on pve |
 | *(Immich)* | library + Immich's DB dumps | Immich; synced from `/mnt/immich` | changed/deleted kept in `jottacrypt:archive/immich/<date>` |
 
 All the jobs refuse to write if the share isn't mounted (nothing lands on
@@ -621,6 +622,8 @@ IDs in a disaster is acceptable (files are re-imported, shares redone).
 | Situation | Steps |
 |---|---|
 | File deleted or overwritten, within 14 days | Copy it from `/storage/cloud/.zfs/snapshot/<date>/users/…` on pve and upload it again through OpenCloud. Never write into the folder while OpenCloud runs. |
+| Older than 14 days | `rclone copy jottacrypt:archive/cloud/<date>/<path>` (or `jottacrypt:cloud` for the newest copy), then upload through OpenCloud |
+| Pool lost or house gone | Any machine with rclone, the Jotta login and the crypt password (password manager): `rclone copy jottacrypt:cloud`. New OpenCloud, upload, recreate spaces and shares. Jotta keeps files only, not OpenCloud's metadata. |
 | Bad upgrade or broken OpenCloud | Stop the stack; on pve `zfs rollback -r storage/cloud@<date>`; on docker-host empty `/srv/opencloud` and unpack the same night's `opencloud-<date>.tar.gz` there (`tar -xzpf`, as root); deploy the previous image version. Everything comes back as of that night, shares included. |
 
  OpenCloud is on the Rolling

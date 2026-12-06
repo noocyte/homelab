@@ -41,7 +41,7 @@ if ! [ -d "$B/teslamate" ]; then
   # off-site copies.
   log "WARNING: $B not mounted, skipping everything but immich"
 else
-  for d in komodo teslamate trip-planner pocket-id victoriametrics homeassistant homeassistant-cabin proxmox onedrive crafty; do
+  for d in komodo teslamate trip-planner pocket-id opencloud victoriametrics homeassistant homeassistant-cabin proxmox onedrive crafty; do
     if [ -n "$(ls -A "$B/$d" 2>/dev/null)" ]; then
       log "syncing $d"
       rclone sync "$B/$d" "jottacrypt:$d" \
@@ -52,6 +52,24 @@ else
       log "WARNING: $B/$d is empty or missing, skipping"
     fi
   done
+fi
+
+# OpenCloud's files: tonight's ZFS snapshot of storage/cloud (taken at 02:20
+# while OpenCloud was stopped, compose/opencloud/backup.sh), not the live
+# folder. Plain files, encrypted; changed/deleted files are kept forever in
+# archive/cloud/<date> (never pruned). OpenCloud's metadata lives in extended
+# attributes, which Jotta doesn't keep: off-site is files only.
+# Skipped (and reported) when the share isn't mounted or tonight's snapshot
+# is missing, so the Jotta copy is never wiped or fed stale data.
+SNAP="/sources/cloud/.zfs/snapshot/$DATE"
+if grep -q " /sources/cloud nfs" /proc/mounts && [ -d "$SNAP/users" ]; then
+  log "syncing opencloud files from snapshot $DATE"
+  rclone sync "$SNAP" jottacrypt:cloud \
+    --backup-dir "jottacrypt:archive/cloud/$DATE" \
+    --log-level INFO && ok cloud || { log "ERROR: opencloud files failed"; FAILED="$FAILED cloud"; }
+else
+  log "WARNING: /sources/cloud not mounted or no snapshot $DATE, skipping opencloud files"
+  FAILED="$FAILED cloud"
 fi
 
 # Personal archive (old NAS: KNX project, code, configs). Unlike the
