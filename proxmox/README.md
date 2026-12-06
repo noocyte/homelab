@@ -25,13 +25,8 @@ done again on a fresh install. The nightly config tarball
 
 ## OpenCloud storage (`storage/cloud`)
 
-OpenCloud (`compose/opencloud` on VM 200) keeps its files as a plain folder
-tree (posixfs) in `storage/cloud`, its metadata in extended attributes.
-A dataset of its own, **not** under `storage/shares`: LXC 100 bind-mounts
-`/storage/shares` and Samba exports it, and nothing but OpenCloud may write
-here. No child datasets: OpenCloud needs one filesystem (atomic renames).
-`crossmnt` lets VM 200 read the snapshots in `.zfs/snapshot/` for the
-off-site sync. Created 2026-12-06:
+OpenCloud's files (`compose/opencloud` on VM 200). Own dataset, outside
+`storage/shares` (LXC 100 / Samba must not see it), no child datasets.
 
 ```sh
 zfs create -o xattr=sa -o atime=off -o compression=zstd storage/cloud
@@ -40,15 +35,13 @@ echo '/storage/cloud  192.168.0.240(rw,sync,no_subtree_check,crossmnt,all_squash
 exportfs -ra
 ```
 
-**Nightly snapshot** (`storage/cloud@<YYYY-MM-DD>`, 14 kept): docker-host's
-OpenCloud backup job stops OpenCloud, then logs in here with its own SSH key
-(`/srv/opencloud-backup/ssh` on docker-host). The key may only run
-`cloud-snapshot.sh` (forced command, any requested command is ignored), only
-from 192.168.0.240, with no shell, forwarding or PTY:
+**Nightly snapshot** `storage/cloud@<YYYY-MM-DD>` (14 kept), triggered by
+docker-host's OpenCloud backup job with its own SSH key, which can only run
+`cloud-snapshot`:
 
 ```sh
 install -m 755 proxmox/cloud-snapshot.sh /usr/local/sbin/cloud-snapshot
-# /root/.ssh/authorized_keys is a link to /etc/pve/priv/authorized_keys
+# /root/.ssh/authorized_keys links to /etc/pve/priv/authorized_keys
 echo 'restrict,from="192.168.0.240",command="/usr/local/sbin/cloud-snapshot" ssh-ed25519 AAAA... opencloud-backup@docker-host' >> /etc/pve/priv/authorized_keys
 ```
 

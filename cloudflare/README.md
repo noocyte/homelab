@@ -17,12 +17,8 @@ two tiers:
 | `app` | no login at home (and at the cabin for cabin apps), Familien elsewhere | 30 days |
 | `admin` | Admins only, always a login, also at home | 24h |
 
-**Login methods**: Pocket ID (`identity.famnygaard.com`, passkeys; resource
-`pocket_id` in `main.tf`) and the email code (one-time PIN, dashboard). The
-policies still match emails, so both work for everyone on the lists. Once
-the family is on Pocket ID, "Familien" will require Pocket ID and the email
-code stays as the admin's fallback for when Pocket ID is down. GitHub is
-also configured as a login method (dashboard).
+**Login methods**: Pocket ID (resource `pocket_id` in `main.tf`), the
+email code and GitHub (both set in the dashboard). Policies match emails.
 
 **Add, change or remove an app: edit `apps.auto.tfvars`, open a PR.**
 Every app must say `access = "family"` (behind Access, then also `tier` and

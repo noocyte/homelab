@@ -153,6 +153,8 @@ image exists. Rules are in `renovate.json5`:
   ghcr.io and registry.gitlab.com give Renovate no release dates, so those
   PRs come at once with the label **`check release age`**. Look at the
   release date (and release notes) before merging.
+- **OpenCloud** (`opencloudeu/opencloud-rolling`): PRs after 2 days, majors
+  included, with a pre-merge checklist; see [Files (OpenCloud)](#files-opencloud).
 - **Major versions** (Postgres 17 → 18, Mosquitto 1.6 → 2, ...) only appear
   after ticking them in the **Dependency Dashboard** issue.
 - Moving tags (`postgres:17`, `rclone:1`, ...) are pinned to a digest, so a
@@ -505,95 +507,80 @@ prebuilt image, so update it deliberately.
 
 ## Login (Pocket ID)
 
-`compose/pocket-id` is the one login for the family: passkeys only (Face ID,
-fingerprint, Windows Hello), no passwords. It runs at
-**https://identity.famnygaard.com**, public through the Cloudflare tunnel only
-(port 1411 is published on 127.0.0.1 for cloudflared, nothing else on the
-LAN reaches it). Rollout plan: Pocket ID, then Cloudflare Access, Immich,
-OpenCloud, then Grafana/Proxmox/Komodo/TRIP.
+`compose/pocket-id`: passkey login (OpenID Connect) for the family at
+**https://identity.famnygaard.com**. Public through the Cloudflare tunnel;
+port 1411 listens on 127.0.0.1 only (for cloudflared).
 
-- **`APP_URL` must never change**: passkeys are bound to `identity.famnygaard.com`.
-- **Admin**: a per-user flag in Pocket ID, checked on every admin API call.
-  No Cloudflare Access in front (Cloudflare Access will itself log in
-  through Pocket ID).
-- **Client IPs**: `TRUSTED_PLATFORM=CF-Connecting-IP`, so the audit log and
-  rate limits see the real address. Safe only because the port is not
-  reachable except through the tunnel.
-- **Email login codes**: off (no SMTP). Login codes are made by the admin
-  only, valid 1 hour (the shortest choice).
-- **Keys**: the token signing keys are in the database, encrypted with the
-  Komodo secret `POCKET_ID_ENCRYPTION_KEY`. A restore needs the backup
-  **and** that key (password manager).
-- **Alerts** (Grafana → HA → phone, from the request lines in VictoriaLogs;
-  Pocket ID's audit log itself is only in its database): a passkey added,
-  and a one-time login code used.
-- **Updates**: Renovate as usual; ghcr.io gives no release dates, so check
-  the release age. Security releases go in without the two-week wait.
+- `APP_URL` must never change: passkeys are bound to `identity.famnygaard.com`.
+- Every user is in the group `familie`; every app client allows only `familie`.
+- Email login codes are off. The admin makes one-time login codes (1 hour).
+- Restore needs the backup **and** the Komodo secret `POCKET_ID_ENCRYPTION_KEY`.
+- Alerts to the phone: a passkey added, a one-time login code used.
+- Security releases go in without the two-week wait.
 
-**First setup** (once): open `https://identity.famnygaard.com/setup` and create the
-admin account with a passkey. Then Settings → Application Configuration:
-app name, and confirm email login codes are off. Create the group
-`familie`; every app client is limited to it (Allowed User Groups).
+**Apps that log in with Pocket ID:**
 
-**Apps that log in with Pocket ID** (one client each in Pocket ID, all
-limited to the group `familie`; a user outside `familie` is refused):
+| App | Pocket ID client | Configured in |
+|---|---|---|
+| Cloudflare Access | "Cloudflare Access": confidential, PKCE | `cloudflare/` (OpenTofu); ID + secret in GitHub secrets |
+| Immich | "Immich": confidential, PKCE; callbacks `https://photos.famnygaard.com/auth/login`, `https://photos.famnygaard.com/user-settings`, `app.immich:///oauth-callback` | Immich → Administration → Settings → Authentication → OAuth (by hand) |
+| OpenCloud | "OpenCloud Web" + `OpenCloudDesktop`, `OpenCloudAndroid`, `OpenCloudIOS`: all public, PKCE | `compose/opencloud`, see [Files (OpenCloud)](#files-opencloud) |
 
-| App | Client | Set up where | Note |
-|---|---|---|---|
-| Cloudflare Access | "Cloudflare Access", confidential, PKCE | `cloudflare/` (OpenTofu), secrets in GitHub | Login method next to the email code; policies still match emails |
-| Immich | "Immich", confidential, PKCE; callbacks `https://photos.famnygaard.com/auth/login`, `https://photos.famnygaard.com/user-settings`, `app.immich:///oauth-callback` | Immich: Administration → Settings → Authentication → OAuth (VM 102, by hand) | Auto-register on; existing accounts link by email |
+Planned: Grafana, Proxmox, Komodo, TRIP (#135). Client IDs and secrets:
+password manager and `~/.config/homelab/pocket-id-<app>.env` on the desktop.
 
-Client IDs and secrets: password manager, plus
-`~/.config/homelab/pocket-id-<app>.env` on the desktop.
+**Add a new app:**
 
-**Immich phone app**: server URL `http://192.168.0.52:2283` (works at home
-and over Tailscale). `photos.famnygaard.com` is behind Cloudflare Access,
-which the app can't log in through. The Pocket ID login opens in the
-browser and returns to the app. If OAuth breaks, password login can be
-turned back on with `immich-admin enable-password-login` on plex-enc.
+1. Does it support OpenID Connect? Yes: create a client in Pocket ID
+   (allowed group `familie`), configure the app, add it to the table above.
+2. No: put it behind Cloudflare Access (`cloudflare/apps.auto.tfvars`,
+   `access = "family"`).
 
 **Add a family member:**
 
-1. Users → Add: username, name, email (the same email as in Immich).
-   Groups: `familie`.
-2. ⋯ → Login Code, 1 hour. Send the link directly (not by email to a
-   shared inbox).
-3. They open it on their phone and create a passkey. A PC passkey can be
-   added later from their profile.
+1. Pocket ID → Users → Add: username, name, email (same as in Immich),
+   group `familie`.
+2. ⋯ → Login Code (1 hour), send the link to them directly.
+3. They open it on their phone and create a passkey (iOS 16+ / Android 9+,
+   screen lock on).
+4. They log in to Immich and OpenCloud once; the accounts are created or
+   linked by email.
 
-Needs a phone with iOS 16+ or Android 9+ and a screen lock.
+**Remove access**: disable the user in Pocket ID, and in Immich and
+OpenCloud to end open sessions.
 
-**Remove access**: disable the user, or remove them from `familie`. Also
-disable them in each app (Immich, OpenCloud) to end open sessions.
+**Immich phone app**: server URL `http://192.168.0.52:2283` (home and
+Tailscale); Cloudflare Access blocks the app on `photos.famnygaard.com`.
+Password login back on if OAuth breaks: `immich-admin enable-password-login`
+on plex-enc.
 
 ## Files (OpenCloud)
 
-`compose/opencloud` replaces OneDrive: **https://cloud.famnygaard.com**, on
-the LAN and over Tailscale only. There is no Cloudflare tunnel, so Cloudflare
-never sees the files.
+`compose/opencloud`: **https://cloud.famnygaard.com**, LAN and Tailscale
+only.
 
 | Piece | Where |
 |---|---|
-| Files | posixfs: a plain folder tree in ZFS `storage/cloud` on pve, NFS → `/mnt/cloud` on docker-host, `/mnt/cloud/users` in the container. Nothing else may write there while OpenCloud runs. |
-| State | `/srv/opencloud/config` (`opencloud.yaml`, generated secrets) and `/srv/opencloud/data` (NATS, search, IDM, caches) |
+| Files | ZFS `storage/cloud` on pve → NFS `/mnt/cloud` on docker-host → `/mnt/cloud/users` in the container (plain folder tree). Nothing else writes there. |
+| State | `/srv/opencloud/config` (generated secrets) and `/srv/opencloud/data` |
 | HTTPS | Traefik (`compose/traefik`), Let's Encrypt |
-| Name | Pi-hole local record `cloud.famnygaard.com → 192.168.0.240` (both Pi-holes); Tailscale split DNS `famnygaard.com → 192.168.0.240`. Phones with private DNS on need Tailscale on, also at home. |
-| Login | Pocket ID only. Accounts are created on first login (`preferred_username`). |
-| Thumbnails | Separate locked-down container (`opencloud-thumbnails`), internal network only |
+| Name | Pi-hole record `cloud.famnygaard.com → 192.168.0.240` (both Pi-holes); Tailscale split DNS `famnygaard.com → 192.168.0.240`. Phones with private DNS need Tailscale on, also at home. |
+| Login | Pocket ID; accounts are created on first login |
+| Roles | Claim `opencloud_role`: group `familie` = `opencloudUser`; admins get a user-level claim `opencloudAdmin` |
 
-**Pocket ID clients** (all **public** with PKCE, allowed group `familie`):
-"OpenCloud" (web, client ID in `komodo/sync/stacks.toml`; callbacks `/`,
-`/oidc-callback.html`, `/oidc-silent-redirect.html`, logout callback the
-site itself), and the app clients with fixed IDs: `OpenCloudDesktop`
+**Pocket ID clients** (all public, PKCE, group `familie`): "OpenCloud Web"
+(ID in `komodo/sync/stacks.toml`; callbacks `/`, `/oidc-callback.html`,
+`/oidc-silent-redirect.html`; logout callback the site), `OpenCloudDesktop`
 (`http://127.0.0.1`, `http://localhost`), `OpenCloudAndroid`
 (`oc://android.opencloud.eu`), `OpenCloudIOS` (`oc://ios.opencloud.eu`).
 
-**Roles** come from the `opencloud_role` claim: group `familie` =
-`opencloudUser`; an admin gets a user-level claim `opencloudAdmin` (user
-claims win over group claims in Pocket ID).
+**Updates**: Rolling channel (`opencloudeu/opencloud-rolling`). Renovate
+opens the PR 2 days after a release. Before merging: read the release notes,
+snapshot `storage/cloud` (on pve: `zfs snapshot storage/cloud@pre-<version>`)
+and copy `/srv/opencloud`. One release at a time; no downgrades (going back =
+restore both). Both containers use the same tag.
 
-**First setup on docker-host** (before the first deploy; bind mounts would
-otherwise be created as root, which OpenCloud, running as 1000, can't use):
+**First setup on docker-host** (before the first deploy):
 
 ```sh
 sudo install -d -o 1000 -g 1000 -m 750 /srv/opencloud /srv/opencloud/config /srv/opencloud/data /srv/opencloud/data/storage
@@ -603,36 +590,26 @@ sudo ssh-keygen -t ed25519 -N '' -C opencloud-backup@docker-host -f /srv/openclo
 ssh-keyscan -t ed25519 192.168.0.107 | sudo tee /srv/opencloud-backup/ssh/known_hosts
 ```
 
-Then put the public key on pve (`proxmox/README.md` → OpenCloud storage).
-Check the scanned host key against pve's own
-(`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on pve).
+Then add the public key on pve (`proxmox/README.md` → OpenCloud storage)
+and check the host key fingerprint against pve's.
 
-**Backup.** OpenCloud's files and its state must be saved together while it
-is stopped. Priority: no file is ever lost; losing shares, spaces and file
-IDs in a disaster is acceptable (files are re-imported, shares redone).
+**Backup** (nightly):
 
-| What | How | When | Kept |
-|---|---|---|---|
-| Stop | `compose/opencloud/backup.sh` (Ofelia, `opencloud-backup` container) stops `opencloud`, runs the next two steps, starts it again | 02:20, about a minute | |
-| Files | ZFS snapshot `storage/cloud@<date>` on pve, via an SSH key that can only run `cloud-snapshot` | nightly | 14 days |
-| State | `/srv/opencloud` → `/mnt/backups/opencloud/opencloud-<date>.tar.gz`, mirrored to Jotta with the other folders | nightly | 14 days |
+| Step | How | Kept |
+|---|---|---|
+| 02:20 | `compose/opencloud/backup.sh` stops `opencloud` (~1 min), has pve snapshot `storage/cloud@<date>`, saves `/srv/opencloud` → `/mnt/backups/opencloud/opencloud-<date>.tar.gz`, starts it again | 14 days each |
+| 03:00 | `compose/backup/backup.sh` syncs the snapshot to `jottacrypt:cloud`; changed/deleted files go to `jottacrypt:archive/cloud/<date>` | forever |
 
-**Restore.**
+**Restore:**
 
 | Situation | Steps |
 |---|---|
-| File deleted or overwritten, within 14 days | Copy it from `/storage/cloud/.zfs/snapshot/<date>/users/…` on pve and upload it again through OpenCloud. Never write into the folder while OpenCloud runs. |
-| Older than 14 days | `rclone copy jottacrypt:archive/cloud/<date>/<path>` (or `jottacrypt:cloud` for the newest copy), then upload through OpenCloud |
-| Pool lost or house gone | Any machine with rclone, the Jotta login and the crypt password (password manager): `rclone copy jottacrypt:cloud`. New OpenCloud, upload, recreate spaces and shares. Jotta keeps files only, not OpenCloud's metadata. |
-| Bad upgrade or broken OpenCloud | Stop the stack; on pve `zfs rollback -r storage/cloud@<date>`; on docker-host empty `/srv/opencloud` and unpack the same night's `opencloud-<date>.tar.gz` there (`tar -xzpf`, as root); deploy the previous image version. Everything comes back as of that night, shares included. |
+| File deleted or changed, within 14 days | Copy it from `/storage/cloud/.zfs/snapshot/<date>/users/…` on pve, upload it through OpenCloud |
+| Older | `rclone copy jottacrypt:archive/cloud/<date>/<path>` (or `jottacrypt:cloud`), upload through OpenCloud |
+| Pool lost | `rclone copy jottacrypt:cloud` on any machine (Jotta login + crypt password in the password manager), new OpenCloud, upload, recreate shares |
+| Bad upgrade | Stop the stack; on pve `zfs rollback -r storage/cloud@<date>`; on docker-host replace `/srv/opencloud` with the same night's tarball (`tar -xzpf`, as root); deploy the previous image |
 
- OpenCloud is on the Rolling
-channel, which is free and gets every fix (production releases need a paid
-subscription from April 2027). A release comes about every three weeks and
-is never patched, so follow each one within a few days, one at a time. Before
-merging: read the release notes ("action required"), take a ZFS snapshot of
-`storage/cloud` and a copy of `/srv/opencloud`. No downgrades: going back
-means restoring both. Keep both images in the stack on the same tag.
+Never write into `/mnt/cloud` directly while OpenCloud runs.
 
 ## Remote access (Tailscale)
 

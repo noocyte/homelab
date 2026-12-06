@@ -46,6 +46,11 @@ the key has a passphrase and the agent may just be empty.
   crash-looped `backup-scheduler`).
 - Pin image versions. A new release should be about **2 weeks old** before
   it goes in; check release notes for anything that needs a config change.
+- Exception: OpenCloud (Rolling) follows each release within days; see
+  README → "Files (OpenCloud)" for the pre-merge steps.
+- New apps: check for OpenID Connect first and log in with Pocket ID if
+  possible, otherwise put them behind Cloudflare Access. README → "Login
+  (Pocket ID)" → "Add a new app".
 - No trailing explanatory comments on config lines. Reasons go in the PR
   description or the README.
 
