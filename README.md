@@ -439,6 +439,8 @@ condition clears; a still-firing alert repeats after 24 h.
 | OOM kill | kernel OOM kill on docker-host or pve (last 10 min) |
 | Container OOM | a container hit its memory limit / was OOM-killed (names it) |
 | Proxmox updates pending | pve has had updates waiting all of the last 14 days |
+| Pocket ID passkey added | a passkey was registered on any account (last 5 min, names the IP) |
+| Pocket ID login code used | a one-time login code was exchanged for a session (last 5 min, names the IP) |
 
 Change rules in the file and merge (Grafana restarts and reloads them);
 provisioned rules can't be edited in the Grafana UI. A Proxmox kernel update
