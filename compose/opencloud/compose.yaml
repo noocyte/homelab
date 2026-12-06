@@ -125,8 +125,6 @@ services:
     container_name: opencloud-backup
     entrypoint: ["sleep", "infinity"]
     restart: unless-stopped
-    environment:
-      - TZ=Europe/Oslo
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /srv/opencloud:/source:ro
