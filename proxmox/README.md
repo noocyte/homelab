@@ -9,11 +9,12 @@ done again on a fresh install. The nightly config tarball
 
 | What | Details |
 |---|---|
-| ZFS pool `storage` | 4 disks, raidz1, mounted at `/storage`. Datasets `storage/immich` (zstd, atime off; sanoid snapshots), `storage/shares` (+ `media`) |
+| ZFS pool `storage` | 4 disks, raidz1, mounted at `/storage`. Datasets `storage/immich` (zstd, atime off; sanoid snapshots), `storage/shares` (+ `media`), `storage/cloud` (OpenCloud, see below) |
 | `ssd-pool` | LVM-thin on the SSD: system disks of VM 102, VM 200, LXC 100 |
 | Network | `vmbr0` on `nic0`, 192.168.0.107/24, gw .1 |
 | NFS export | `/storage/shares/backups` → 192.168.0.0/24, `all_squash,anonuid=100000`. VM 200 mounts it as `/mnt/backups`; Home Assistant mounts its subfolder `homeassistant/` (HA → Settings → System → Storage, `NASBACKUP`) |
 | NFS export | `/storage/shares/archive` → 192.168.0.0/24, same options. Desktop: `/var/mnt/bigarchive`; VM 200: `/mnt/archive` (read-only, for the Jotta backup) |
+| NFS export | `/storage/cloud` → 192.168.0.240 only, `all_squash,anonuid=1000,anongid=1000,crossmnt`. VM 200: `/mnt/cloud` (OpenCloud) |
 | virtiofs mappings | `immich-fs` → `/storage/immich` (VM 102, VM 200 read-only), `media-fs` → `/storage/shares/media` (VM 102) |
 | GPU passthrough | IOMMU on by kernel default (cmdline is just `quiet`); vfio modules in `/etc/modules`. GTX 1060 bound to `vfio-pci` at boot (see below). VM 102 `hostpci0: 01:00` |
 | Shutdown order | `pve-guests` starts after `nfs-server` (see below), so the guests stop before the NFS server does |
@@ -21,6 +22,23 @@ done again on a fresh install. The nightly config tarball
 | VM 102 `plex-enc` | Ubuntu 24.04, Immich (`compose/immich/`) + Plex |
 | LXC 100 `nas-server` | Debian 13, Samba (.220): shares `Shares`, `Media`, `Backups` (user `jarle`), `Cabin` (user `cabin`, see the main README) |
 | VM 200 `docker-host` | Flatcar, rebuilt from this repo (see main README) |
+
+## OpenCloud storage (`storage/cloud`)
+
+OpenCloud (`compose/opencloud` on VM 200) keeps its files as a plain folder
+tree (posixfs) in `storage/cloud`, its metadata in extended attributes.
+A dataset of its own, **not** under `storage/shares`: LXC 100 bind-mounts
+`/storage/shares` and Samba exports it, and nothing but OpenCloud may write
+here. No child datasets: OpenCloud needs one filesystem (atomic renames).
+`crossmnt` lets VM 200 read the snapshots in `.zfs/snapshot/` for the
+off-site sync. Created 2026-12-06:
+
+```sh
+zfs create -o xattr=sa -o atime=off -o compression=zstd storage/cloud
+chown 1000:1000 /storage/cloud && chmod 750 /storage/cloud
+echo '/storage/cloud  192.168.0.240(rw,sync,no_subtree_check,crossmnt,all_squash,anonuid=1000,anongid=1000)' >> /etc/exports
+exportfs -ra
+```
 
 ## GPU passthrough and shutdown order
 
