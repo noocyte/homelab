@@ -9,6 +9,7 @@
 #     komodo/            Komodo DB (01:00, Komodo procedure)
 #     teslamate/         pg_dumps (02:30, compose/teslamate/dump.sh)
 #     trip-planner/      DB copy + attachments (02:45, compose/trip-planner/backup-db.py)
+#     pocket-id/         DB copy + uploads (02:55, compose/pocket-id/backup-db.py)
 #     victoriametrics/   vmbackup, incremental (02:50, compose/victoriametrics)
 #     homeassistant/     HA backups (~05:30, HA network storage "NASBACKUP", NFS)
 #     proxmox/           vzdump images (Sun 01:00) + host config (01:30), see proxmox/
