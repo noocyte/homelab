@@ -126,6 +126,8 @@ apps = [
     name     = "Pocket ID"
     hostname = "id.famnygaard.com"
     service  = "http://127.0.0.1:1411"
-    access   = "public"
+    access   = "family"
+    tier     = "admin"
+    icon     = "pocket-id"
   },
 ]
