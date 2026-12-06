@@ -135,6 +135,26 @@ systemd:
         [Install]
         WantedBy=remote-fs.target
 
+    # OpenCloud's files (posixfs) on the Proxmox host (NFS 4.2, extended
+    # attributes). Only OpenCloud writes here; its stack bind-mounts
+    # /mnt/cloud/users and refuses to start if that folder is missing.
+    - name: mnt-cloud.mount
+      enabled: true
+      contents: |
+        [Unit]
+        Description=OpenCloud files on Proxmox ZFS (NFS)
+        Wants=network-online.target
+        After=network-online.target
+
+        [Mount]
+        What=192.168.0.107:/storage/cloud
+        Where=/mnt/cloud
+        Type=nfs4
+        Options=vers=4.2,noatime,_netdev,nofail
+
+        [Install]
+        WantedBy=remote-fs.target
+
     # Immich library from the Proxmox host (virtiofs mapping "immich-fs"),
     # read-only. Only the backup job reads it.
     - name: mnt-immich.mount
