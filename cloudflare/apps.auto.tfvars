@@ -124,7 +124,7 @@ apps = [
   {
     key      = "pocket_id"
     name     = "Pocket ID"
-    hostname = "id.famnygaard.com"
+    hostname = "identity.famnygaard.com"
     service  = "http://127.0.0.1:1411"
     access   = "family"
     tier     = "admin"

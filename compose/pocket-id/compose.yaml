@@ -2,7 +2,7 @@
 # for Cloudflare Access, Immich, OpenCloud and more. See README → "Login
 # (Pocket ID)".
 #
-# Public as https://id.famnygaard.com through the Cloudflare tunnel only:
+# Public as https://identity.famnygaard.com through the Cloudflare tunnel only:
 # the port is published on 127.0.0.1, where cloudflared (host network)
 # reaches it. Nothing else on the LAN can, which is what makes trusting
 # Cloudflare's CF-Connecting-IP header for the client IP safe.
@@ -22,7 +22,7 @@ services:
     ports:
       - 127.0.0.1:1411:1411
     environment:
-      - APP_URL=https://id.famnygaard.com
+      - APP_URL=https://identity.famnygaard.com
       - ENCRYPTION_KEY=${POCKET_ID_ENCRYPTION_KEY}
       - TRUSTED_PLATFORM=CF-Connecting-IP
       - ANALYTICS_DISABLED=true

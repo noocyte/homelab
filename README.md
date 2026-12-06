@@ -310,7 +310,7 @@ redeploying the backup stack between 02:30 and ~03:15.
 | 8080 | Pi-hole admin (`/admin`) |
 | 9120 | Komodo |
 | 8300 | trip-planner |
-| 1411 (127.0.0.1 only) | Pocket ID (public via id.famnygaard.com, cloudflared) |
+| 1411 (127.0.0.1 only) | Pocket ID (public via identity.famnygaard.com, cloudflared) |
 | 3010 | Immich Public Proxy (shared links, public via share.famnygaard.com) |
 | 8200 | weatherrouter |
 | 4000 / 3000 | TeslaMate / Grafana |
@@ -500,12 +500,12 @@ prebuilt image, so update it deliberately.
 
 `compose/pocket-id` is the one login for the family: passkeys only (Face ID,
 fingerprint, Windows Hello), no passwords. It runs at
-**https://id.famnygaard.com**, public through the Cloudflare tunnel only
+**https://identity.famnygaard.com**, public through the Cloudflare tunnel only
 (port 1411 is published on 127.0.0.1 for cloudflared, nothing else on the
 LAN reaches it). Rollout plan: Pocket ID, then Cloudflare Access, Immich,
 OpenCloud, then Grafana/Proxmox/Komodo/TRIP.
 
-- **`APP_URL` must never change**: passkeys are bound to `id.famnygaard.com`.
+- **`APP_URL` must never change**: passkeys are bound to `identity.famnygaard.com`.
 - **Admin**: a per-user flag in Pocket ID, checked on every admin API call.
   No Cloudflare Access in front (Cloudflare Access will itself log in
   through Pocket ID).
@@ -523,7 +523,7 @@ OpenCloud, then Grafana/Proxmox/Komodo/TRIP.
 - **Updates**: Renovate as usual; ghcr.io gives no release dates, so check
   the release age. Security releases go in without the two-week wait.
 
-**First setup** (once): open `https://id.famnygaard.com/setup` and create the
+**First setup** (once): open `https://identity.famnygaard.com/setup` and create the
 admin account with a passkey. Then Settings → Application Configuration:
 app name, and confirm email login codes are off. Create the group
 `familie`; every app client is limited to it (Allowed User Groups).
