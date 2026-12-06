@@ -1,0 +1,37 @@
+# Traefik: HTTPS for apps served on the LAN and over Tailscale only (no
+# Cloudflare tunnel), first of all OpenCloud at cloud.famnygaard.com.
+#
+# Certificates: Let's Encrypt, DNS challenge through Cloudflare (no public
+# DNS record or open port needed). Token traefik-acme: Zone DNS Edit on
+# famnygaard.com only, Komodo secret TRAEFIK_CF_DNS_API_TOKEN.
+# State: /srv/traefik/acme/acme.json (account + certificates; re-issued if
+# lost, so not backed up).
+#
+# Apps join the external network "traefik" and set traefik.* labels;
+# nothing is exposed without traefik.enable=true. Static config: traefik.yml.
+services:
+  traefik:
+    image: traefik:v3.7.20
+    container_name: traefik
+    restart: unless-stopped
+    ports:
+      - 80:80
+      - 443:443
+    environment:
+      - CF_DNS_API_TOKEN=${TRAEFIK_CF_DNS_API_TOKEN}
+      - TZ=Europe/Oslo
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik.yml:/etc/traefik/traefik.yml:ro
+      - /srv/traefik/acme:/acme
+    networks:
+      - traefik
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  traefik:
+    name: traefik

@@ -1,0 +1,53 @@
+# Static configuration. Routers come from container labels (Docker provider).
+
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+  # Timeouts as in OpenCloud's own compose (opencloud-compose): long
+  # uploads and downloads must not be cut off (Traefik's default read
+  # timeout is 60 s).
+  websecure:
+    address: ":443"
+    transport:
+      respondingTimeouts:
+        readTimeout: 12h
+        writeTimeout: 12h
+        idleTimeout: 3m
+    http:
+      tls:
+        certResolver: letsencrypt
+        domains:
+          - main: cloud.famnygaard.com
+  ping:
+    address: ":8082"
+
+ping:
+  entryPoint: ping
+
+providers:
+  docker:
+    exposedByDefault: false
+    network: traefik
+
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      storage: /acme/acme.json
+      dnsChallenge:
+        provider: cloudflare
+        resolvers:
+          - "1.1.1.1:53"
+          - "1.0.0.1:53"
+
+log:
+  level: INFO
+  format: json
+
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
