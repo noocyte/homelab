@@ -45,7 +45,7 @@ services:
       - MCP_LISTEN_ADDR=:8080
 
   mcp-victorialogs:
-    image: ghcr.io/victoriametrics/mcp-victorialogs:v1.10.0
+    image: ghcr.io/victoriametrics/mcp-victorialogs:v1.11.0
     container_name: mcp-victorialogs
     restart: unless-stopped
     environment:
