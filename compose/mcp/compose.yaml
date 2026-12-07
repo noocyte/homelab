@@ -34,7 +34,7 @@ services:
       - TS_ACCEPT_DNS=false
 
   mcp-victoriametrics:
-    image: ghcr.io/victoriametrics/mcp-victoriametrics:v1.21.0
+    image: ghcr.io/victoriametrics/mcp-victoriametrics:v1.22.0
     container_name: mcp-victoriametrics
     restart: unless-stopped
     mem_limit: 1536m
