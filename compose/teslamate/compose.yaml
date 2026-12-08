@@ -26,7 +26,7 @@
 
 services:
   teslamate:
-    image: teslamate/teslamate:4.4.0
+    image: teslamate/teslamate:4.5.0
     restart: always
     environment:
       - ENCRYPTION_KEY=${TESLAMATE_ENCRYPTION_KEY}
@@ -80,7 +80,7 @@ services:
       ofelia.job-exec.teslamate-dump.command: "sh /scripts/dump.sh"
 
   grafana:
-    image: teslamate/grafana:4.4.0
+    image: teslamate/grafana:4.5.0
     restart: always
     environment:
       - DATABASE_USER=teslamate
