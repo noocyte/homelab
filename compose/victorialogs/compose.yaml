@@ -9,7 +9,7 @@
 # Backup: none on purpose; logs are only useful for recent troubleshooting.
 services:
   victorialogs:
-    image: victoriametrics/victoria-logs:v1.53.0
+    image: victoriametrics/victoria-logs:v1.54.0
     restart: unless-stopped
     ports:
       - 9428:9428          # HTTP: ingestion, queries, vmui
