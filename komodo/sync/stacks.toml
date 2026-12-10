@@ -103,6 +103,7 @@ server = "docker-host"
 repo = "noocyte/homelab"
 branch = "main"
 run_directory = "compose/tailscale"
+config_files = [{ path = "serve/serve.json", requires = "redeploy" }]
 
 [[stack]]
 name = "cloudflared"
@@ -300,6 +301,7 @@ server = "docker-host"
 repo = "noocyte/homelab"
 branch = "main"
 run_directory = "compose/mcp"
+config_files = [{ path = "serve/serve.json", requires = "redeploy" }]
 
 [[stack]]
 name = "pocket-id"
@@ -352,5 +354,6 @@ environment = """
 OPENCLOUD_WEB_CLIENT_ID = b0789737-f4a8-4828-ab71-f80d5e1d072b
 OPENCLOUD_IMPORT_RCLONE_PASS = [[OPENCLOUD_IMPORT_RCLONE_PASS]]
 """
-# Reload Ofelia's jobs (opencloud-backup).
-post_deploy.command = "docker restart backup-scheduler || echo 'backup-scheduler not running yet - skipped'"
+# 1. Restart opencloud: its proxy reads config/csp.yaml only at startup.
+# 2. Reload Ofelia's jobs (opencloud-backup).
+post_deploy.command = "docker restart opencloud && (docker restart backup-scheduler || echo 'backup-scheduler not running yet - skipped')"
