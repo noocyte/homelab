@@ -21,7 +21,8 @@ services:
       - -retention.maxDiskSpaceUsageBytes=15GiB
 
   # Ships all container logs (Docker API, socket read-only), syslog (UniFi,
-  # 5514/udp) and the pve journal (6000/tcp) to victorialogs. Config: vector.yaml (read at startup).
+  # 5514/udp) and the pve journal (6000/tcp) to victorialogs. Config:
+  # vector.yaml, read at startup; a deploy restarts vector (post_deploy).
   vector:
     image: timberio/vector:0.62.0-alpine
     restart: unless-stopped
