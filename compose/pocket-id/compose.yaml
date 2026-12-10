@@ -35,7 +35,7 @@ services:
   # neither Python nor the sqlite3 CLI). Runs as Pocket ID's user (1000) so
   # it can open the WAL database.
   backup:
-    image: python:3.13-alpine
+    image: python:3.15-alpine
     container_name: pocket-id-backup
     entrypoint: ["sleep", "infinity"]
     restart: unless-stopped
