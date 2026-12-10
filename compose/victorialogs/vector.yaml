@@ -52,6 +52,8 @@ transforms:
       }
 
   # Komodo's database chatter: ~19k lines/hour of routine success messages.
+  # TeslaMate's Grafana: ~3.5k/day "zero manifests" warnings from its
+  # search manifest watcher (harmless, no plugins/manifests to find).
   # Errors and everything else from these containers are kept.
   drop_noise:
     type: filter
@@ -60,7 +62,8 @@ transforms:
       m = string!(.message)
       ferret_ok = .container == "komodo-ferretdb-1" && contains(m, "\tINFO\t") && contains(m, "Command handled") && contains(m, "\"result\":\"ok\"")
       pg_cron = .container == "komodo-postgres-1" && match(m, r'LOG:  cron job \d+ (starting|COMMAND completed|completed):')
-      !ferret_ok && !pg_cron
+      grafana_manifests = .container == "teslamate-grafana-1" && contains(m, "logger=search-manifest-watcher") && contains(m, "zero manifests")
+      !ferret_ok && !pg_cron && !grafana_manifests
 
   syslog_norm:
     type: remap
