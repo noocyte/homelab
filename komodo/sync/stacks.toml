@@ -330,6 +330,9 @@ config_files = [{ path = "traefik.yml", requires = "redeploy" }]
 environment = """
 TRAEFIK_CF_DNS_API_TOKEN = [[TRAEFIK_CF_DNS_API_TOKEN]]
 """
+# Restart traefik: traefik.yml is static config, read only at startup, and
+# a single-file mount keeps showing the old file after a git pull.
+post_deploy.command = "docker restart traefik"
 
 [[stack]]
 name = "opencloud"
