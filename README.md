@@ -152,7 +152,9 @@ image exists. Rules are in `renovate.json5`:
 - A release has to be **14 days old** before its PR appears. Exception:
   ghcr.io and registry.gitlab.com give Renovate no release dates, so those
   PRs come at once with the label **`check release age`**. Look at the
-  release date (and release notes) before merging.
+  release date (and release notes) before merging. Komodo is the exception
+  to the exception: it is followed through its GitHub releases, which have
+  dates, so its PRs wait the 14 days too.
 - **OpenCloud** (`opencloudeu/opencloud-rolling`): PRs after 2 days, majors
   included, with a pre-merge checklist; see [Files (OpenCloud)](#files-opencloud).
 - **Major versions** (Postgres 17 → 18, Mosquitto 1.6 → 2, ...) only appear
