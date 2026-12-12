@@ -823,15 +823,11 @@ podman run -d --name loxone-config \
 
 ### District heating meter
 
-The Kamstrup Multical 402 heat meter sends 1 pulse per kWh to Loxone input
-I3 ("Puls Vann"). The Utility Meter "kWh" on page SENTRALT counts it
-(Np = 1, Mro = meter reading at setup) and is visible in the UI, so the HA
-Loxone integration shows it as `sensor.fjernvarme_energi` (kWh) and
-`sensor.fjernvarme_effekt` (kW). In the Energy dashboard it is a Gas source
-(HA has no heat type yet) at a fixed 1.24 NOK/kWh: Solør's basis price
-0.74 + Norgespris 0.50, as the monthly spot price is credited back above
-Norgespris. The fixed 195 kr/month is not included. Update the price when
-Norgespris changes.
+The district heating meter was replaced on 2026-12-10 and the new one sends
+no pulses to Loxone, so HA no longer tracks heat use. The Utility Meter
+"kWh" on page SENTRALT (input I3 "Puls Vann") is still in Loxone, unused;
+its HA entities `sensor.fjernvarme_energi` and `sensor.fjernvarme_effekt`
+are disabled.
 
 ### Bathroom floor heating (Bad 1 and Bad 2)
 
