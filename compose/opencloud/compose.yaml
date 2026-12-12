@@ -19,7 +19,7 @@
 # familie = opencloudUser, user-level override for admins).
 services:
   opencloud:
-    image: opencloudeu/opencloud-rolling:9.2.0
+    image: opencloudeu/opencloud-rolling:9.3.0
     container_name: opencloud
     user: "1000:1000"
     restart: unless-stopped
@@ -89,7 +89,7 @@ services:
   # untrusted images happens without access to config, secrets or files.
   # Reachable only on the internal network "thumbnails".
   thumbnails:
-    image: opencloudeu/opencloud-rolling:9.2.0
+    image: opencloudeu/opencloud-rolling:9.3.0
     container_name: opencloud-thumbnails
     user: "1000:1000"
     restart: unless-stopped
