@@ -26,6 +26,18 @@
       datasourceTemplate: 'github-releases',
       versioningTemplate: 'semver',
     },
+    {
+      // Komodo images (ghcr.io, no release dates) followed via GitHub
+      // releases instead, so the 14-day age check works. Tags are v2.4.0,
+      // images 2.4.0.
+      customType: 'regex',
+      managerFilePatterns: ['/^komodo/compose\\.yaml$/', '/^komodo/periphery/compose\\.yaml$/'],
+      matchStrings: ['image: ghcr\\.io/moghtech/komodo-(?:core|periphery):(?<currentValue>\\d+\\.\\d+\\.\\d+)'],
+      depNameTemplate: 'moghtech/komodo',
+      datasourceTemplate: 'github-releases',
+      versioningTemplate: 'semver',
+      extractVersionTemplate: '^v(?<version>.+)$',
+    },
   ],
 
   packageRules: [
@@ -75,9 +87,16 @@
       matchPackageNames: ['victoriametrics/victoria-metrics', 'victoriametrics/vmbackup'],
     },
     {
+      // Komodo comes from the GitHub-releases custom manager above; the
+      // docker-compose manager would bypass the age check (ghcr.io).
+      matchManagers: ['docker-compose'],
+      matchPackageNames: ['ghcr.io/moghtech/komodo-core', 'ghcr.io/moghtech/komodo-periphery'],
+      enabled: false,
+    },
+    {
       // Komodo itself is not deployed by its own gitops: update by hand.
       groupName: 'komodo',
-      matchPackageNames: ['ghcr.io/moghtech/komodo-core', 'ghcr.io/moghtech/komodo-periphery'],
+      matchDepNames: ['moghtech/komodo'],
       addLabels: ['manual deploy'],
     },
     {
