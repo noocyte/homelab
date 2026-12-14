@@ -88,6 +88,17 @@ blueprint:
             entity:
               filter:
                 - domain: schedule
+        night_override:
+          name: Natt nå
+          description: >-
+            Når en av disse er på, gjelder nattverdiene uansett plan. Slås av
+            igjen når planen går over til dag. Kan stå tom.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: input_boolean
         heat_day:
           name: Varme dag
           selector:
@@ -302,6 +313,7 @@ trigger_variables:
   t_climate: !input climate_entity
   t_room: !input room_sensor
   t_schedule: !input schedule_entity
+  t_night: !input night_override
   t_house: !input house_mode
   t_borte: !input borte_state
   t_ferie: !input ferie_state
@@ -346,6 +358,14 @@ triggers:
     entity_id:
       - !input schedule_entity
       - !input house_mode
+    to: null
+    id: settings
+  - trigger: state
+    entity_id: !input night_override
+    to: null
+    id: settings
+  - trigger: state
+    entity_id:
       - !input heat_day
       - !input heat_night
       - !input cool_threshold_day
@@ -375,7 +395,8 @@ triggers:
       {%- set h = states(t_house) -%}
       {%- set off = (states(t_borte_offset) | float(0) if h == t_borte
           else states(t_ferie_offset) | float(0) if h == t_ferie else 0) | abs -%}
-      {%- set day = is_state(t_schedule, 'on') -%}
+      {%- set day = is_state(t_schedule, 'on')
+          and expand(t_night) | selectattr('state', 'eq', 'on') | list | count == 0 -%}
       {%- set thr = states(t_thr_day if day else t_thr_night) | float(99) + off -%}
       {{ is_state(t_climate, 'heat') and states(t_room) | float(0) > thr }}
     for:
@@ -386,7 +407,8 @@ triggers:
       {%- set h = states(t_house) -%}
       {%- set off = (states(t_borte_offset) | float(0) if h == t_borte
           else states(t_ferie_offset) | float(0) if h == t_ferie else 0) | abs -%}
-      {%- set day = is_state(t_schedule, 'on') -%}
+      {%- set day = is_state(t_schedule, 'on')
+          and expand(t_night) | selectattr('state', 'eq', 'on') | list | count == 0 -%}
       {%- set heat = states(t_heat_day if day else t_heat_night) | float(-99) - off -%}
       {{ is_state(t_climate, 'cool') and states(t_room) | float(99) < heat }}
     for:
@@ -418,6 +440,8 @@ variables:
   feedback_deadband: !input feedback_deadband
   dry_run: !input dry_run
   schedule_entity: !input schedule_entity
+  night_override: !input night_override
+  night_on: "{{ expand(night_override) | selectattr('state', 'eq', 'on') | list | count > 0 }}"
   heat_day: !input heat_day
   heat_night: !input heat_night
   cool_threshold_day: !input cool_threshold_day
@@ -514,6 +538,15 @@ actions:
               timestamp: "{{ (now() + timedelta(hours=party_hours | float)).timestamp() | int }}"
 
   - if: >-
+      {{ trigger.id == 'settings' and trigger.entity_id == schedule_entity
+         and trigger.to_state.state == 'on' and night_on }}
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: "{{ night_override }}"
+      - stop: day started, the override change triggers a new run
+
+  - if: >-
       {{ is_state(party_boolean, 'on')
          and as_timestamp(states(party_until), 0) <= now().timestamp() + 30 }}
     then:
@@ -527,7 +560,7 @@ actions:
       unit: "{{ state_attr(climate_entity, 'current_temperature') | float(none) }}"
       current_mode: "{{ states(climate_entity) }}"
       current_target: "{{ state_attr(climate_entity, 'temperature') | float(none) }}"
-      day: "{{ is_state(schedule_entity, 'on') }}"
+      day: "{{ is_state(schedule_entity, 'on') and not night_on }}"
       house: "{{ states(house_mode) }}"
       offset: >-
         {{ (states(borte_offset) | float(0) if house == borte_state
@@ -579,7 +612,7 @@ actions:
       send_sp: "{{ [[(raw_sp / step) | round(0) * step, min_t] | max, max_t] | min }}"
       mode_txt: "{{ 'Varme' if want_mode == 'heat' else 'Kjøling' }}"
       sent_txt: "{{ '' if (send_sp - base_sp) | abs < 0.05 else '(sendt ' ~ (send_sp | round(1)) ~ ')' }}"
-      period_txt: "{{ 'Dag' if day else 'Natt' }}"
+      period_txt: "{{ 'Dag' if day else 'Natt (overstyrt)' if night_on and is_state(schedule_entity, 'on') else 'Natt' }}"
       status: >-
         {%- if is_state(pause_boolean, 'on') -%}
           Pause – styres manuelt
