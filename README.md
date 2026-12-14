@@ -755,6 +755,10 @@ What the blueprint does:
   15 min below the heat setpoint. The season select can force `Varme` or
   `Kjøling`.
 - **Setpoints**: day/night base values from a schedule helper (on = day).
+  Optional "Natt nå" input_booleans force the night values while one is on;
+  the blueprint switches them off when the schedule next turns to day. Here
+  both pumps' `input_boolean.varmepumpe_<rom>_god_natt` are switched on by
+  God natt on the bus (2/2/110 = 5, bedroom panel or the HA button).
   `husmodus` Borte/Ferie applies an offset (helpers show it as negative, the
   sign is ignored): subtracted from heat, added to cool and threshold.
 - **Door open** 3 min → 12 °C (heat) / 30 °C (cool); closed 1 min → normal.
