@@ -744,8 +744,8 @@ dependencies); a copy of all its files is in
 
 Both air-to-air heat pumps are controlled over Sensibo (IR). The logic is the
 blueprint `homeassistant/blueprints/varmepumpe.yaml`; everything else lives in
-Home Assistant. Loft (Fujitsu, `climate.loft`) runs on it; Stue (Daikin,
-`climate.stua_2`) still runs panhans' Advanced Heating Control.
+Home Assistant. Both Loft (Fujitsu, `climate.loft`) and Stue (Daikin,
+`climate.stua_2`) run on it.
 
 What the blueprint does:
 
