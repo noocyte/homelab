@@ -224,3 +224,62 @@ groups:
               expression: A
               conditions:
                 - evaluator: { type: gt, params: [0] }
+
+  # Service probes (compose/blackbox, scrape jobs blackbox-* in
+  # compose/victoriametrics/scrape.yml). One alert per service that is down.
+  # "Service probes missing" covers the probes themselves: NoData (the jobs
+  # return nothing at all) counts as firing.
+  - orgId: 1
+    name: probes
+    folder: Homelab
+    interval: 1m
+    rules:
+      - uid: service-down
+        title: Service down
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          summary: '{{ .Labels.service }} has not answered for 5 minutes ({{ .Labels.instance }}).'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              instant: true
+              expr: 'probe_success{job=~"blackbox-.*"}'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+
+      - uid: service-probes-missing
+        title: Service probes missing
+        condition: C
+        for: 10m
+        noDataState: Alerting
+        execErrState: KeepLast
+        annotations:
+          summary: 'The service probes are not running (blackbox-* scrapes fail or are missing), so "Service down" cannot fire. Check the blackbox stack on docker-host (:9115).'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              instant: true
+              expr: 'sum(up{job=~"blackbox-.*"}) / count(up{job=~"blackbox-.*"}) * 100'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [100] }
