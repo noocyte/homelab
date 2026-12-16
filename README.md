@@ -430,7 +430,9 @@ page cache as used, so for real headroom use these:
 - Per container, OOM: `container_oom_events_total`
 
 cAdvisor is limited to the cpu, memory and oom_event collectors. VM 102
-(plex-enc) has no node-exporter yet.
+(plex-enc) has its own node-exporter (Ubuntu package, job `plex-enc-node`,
+see `proxmox/README.md` → "VM 102 notes"), e.g.
+`node_filesystem_avail_bytes{job="plex-enc-node",mountpoint="/"}`.
 
 Dashboard: **Grafana → Proxmox → docker-host memory**. "Node Exporter Full"
 in the same folder also shows docker-host (pick job `docker-host-node`).

@@ -57,6 +57,13 @@ scrape_configs:
     static_configs:
       - targets: ["192.168.0.240:8098"]
 
+  # VM 102 (plex-enc) from the inside: Ubuntu's prometheus-node-exporter
+  # package, installed by hand (proxmox/README.md → "VM 102 notes").
+  - job_name: plex-enc-node
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["192.168.0.52:9100"]
+
   # MG4 trip logger (compose/teslamate): time of the last MQTT message,
   # used by the Grafana alert "MG4 logger silent".
   - job_name: saic2postgresql
