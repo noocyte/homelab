@@ -1,0 +1,95 @@
+# Vector on VM 102 (plex-enc): forwards the systemd journal, the Docker
+# containers (Immich, gpu-exporter) and Plex's own log file to Vector on
+# docker-host (compose/victorialogs). Installed as /etc/vector/vector.yaml,
+# see README.md → "VM 102: logs → VictoriaLogs".
+#
+# The journal goes as is (docker-host's journal_norm maps it). Container and
+# Plex events are put into the common schema here and carry `source`, so
+# docker-host passes them through unchanged.
+#
+# The disk buffer keeps up to 256 MiB while docker-host is down; Vector also
+# remembers its journal and file positions.
+
+data_dir: /var/lib/vector
+
+sources:
+  journal:
+    type: journald
+    # Current boot only: `current_boot_only: false` isn't supported with
+    # systemd 250-257 (Ubuntu 24.04 has 255).
+
+  docker:
+    type: docker_logs
+    # Node.js stack traces (Immich) arrive one line per frame: indented
+    # lines are joined to the line before them.
+    multiline:
+      start_pattern: '^\S'
+      condition_pattern: '^\S'
+      mode: halt_before
+      timeout_ms: 1000
+
+  # Only the main server log. Plex renames it to "Plex Media Server.1.log"
+  # on rotation; that name is included so the end of a rotated file is
+  # still read. Files untouched for a day are skipped, so a first start
+  # doesn't backfill the older rotations.
+  plex:
+    type: file
+    include:
+      - /var/lib/plexmediaserver/Library/Application Support/Plex Media Server/Logs/Plex Media Server.log
+      - /var/lib/plexmediaserver/Library/Application Support/Plex Media Server/Logs/Plex Media Server.1.log
+    ignore_older_secs: 86400
+
+transforms:
+  docker_norm:
+    type: remap
+    inputs: [docker]
+    source: |
+      . = {
+        "timestamp": .timestamp,
+        "message": replace(string(.message) ?? "", r'\x1b\[[0-9;]*[A-Za-z]', ""),
+        "host": "plex-enc",
+        "service": .label."com.docker.compose.project" || .container_name,
+        "container": .container_name,
+        "image": .image,
+        "stream": .stream,
+        "source": "docker"
+      }
+
+  # "Dec 16, 2026 21:53:24.063 [132118912219960] INFO - text", in UTC.
+  plex_norm:
+    type: remap
+    inputs: [plex]
+    source: |
+      m = string(.message) ?? ""
+      p, err = parse_regex(m, r'^(?P<ts>\w{3} \d{2}, \d{4} \d{2}:\d{2}:\d{2}\.\d{3}) \[(?P<thread>\d+)\] (?P<level>[A-Z]+) - (?P<msg>.*)$')
+      ts = .timestamp
+      level = null
+      if err == null {
+        ts = parse_timestamp(string!(p.ts), "%b %d, %Y %H:%M:%S%.3f") ?? .timestamp
+        m = string!(p.msg)
+        level = downcase(string!(p.level))
+        if level == "verbose" { level = "debug" }
+      }
+      . = {
+        "timestamp": ts,
+        "message": m,
+        "host": "plex-enc",
+        "service": "plex",
+        "level": level,
+        "source": "file"
+      }
+
+sinks:
+  docker_host:
+    type: vector
+    inputs: [journal, docker_norm, plex_norm]
+    address: http://192.168.0.240:6000
+    # No startup healthcheck: if docker-host is down when Vector starts, the
+    # check would stop Vector (same as on pve). The disk buffer holds the
+    # logs until docker-host answers.
+    healthcheck:
+      enabled: false
+    buffer:
+      type: disk
+      max_size: 268435488
+      when_full: block
