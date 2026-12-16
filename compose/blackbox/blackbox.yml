@@ -1,0 +1,39 @@
+# Probe modules; the targets are in compose/victoriametrics/scrape.yml.
+modules:
+  http_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+
+  # OpenCloud is served only by Traefik under its own name, and that name
+  # has no public DNS record: connect to docker-host, send the name as
+  # Host and SNI.
+  http_opencloud:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      headers:
+        Host: cloud.famnygaard.com
+      tls_config:
+        server_name: cloud.famnygaard.com
+
+  tcp_connect:
+    prober: tcp
+    timeout: 5s
+    tcp:
+      preferred_ip_protocol: ip4
+
+  # A local Pi-hole record, so the probe doesn't depend on the internet.
+  dns_local:
+    prober: dns
+    timeout: 5s
+    dns:
+      preferred_ip_protocol: ip4
+      transport_protocol: udp
+      query_name: docker-host.home.lan
+      query_type: A
+      valid_rcodes: [NOERROR]
+      validate_answer_rrs:
+        fail_if_not_matches_regexp: ['192\.168\.0\.240$']

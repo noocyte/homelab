@@ -1,0 +1,23 @@
+# Service probes: blackbox_exporter checks from docker-host whether the apps
+# answer (HTTP), the file shares accept connections (TCP) and both Pi-holes
+# resolve a local name (DNS). VictoriaMetrics asks it every 30 s, one
+# /probe?target=...&module=... per target (compose/victoriametrics/scrape.yml,
+# jobs blackbox-*); the result is probe_success (1/0) per target, labelled
+# with service=. Grafana alerts on it ("Service down", "Service probes
+# missing"). See README → "Service probes".
+#
+# Host network so the probes see the LAN and 127.0.0.1 the way the host
+# does. blackbox.yml is read only at startup; the Komodo stack restarts the
+# container after a deploy.
+services:
+  blackbox:
+    image: quay.io/prometheus/blackbox-exporter:v0.29.1
+    container_name: blackbox
+    restart: unless-stopped
+    mem_limit: 64m
+    network_mode: host
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+      - --web.listen-address=:9115
+    volumes:
+      - ./blackbox.yml:/etc/blackbox/blackbox.yml:ro

@@ -205,6 +205,21 @@ branch = "main"
 run_directory = "compose/host-metrics"
 
 [[stack]]
+name = "blackbox"
+deploy = true
+tags = ["infra", "gitops"]
+[stack.config]
+server = "docker-host"
+repo = "noocyte/homelab"
+branch = "main"
+run_directory = "compose/blackbox"
+config_files = [
+  { path = "blackbox.yml", requires = "redeploy" },
+]
+# Restart blackbox: it reads blackbox.yml only at startup.
+post_deploy.command = "docker restart blackbox"
+
+[[stack]]
 name = "unpoller"
 deploy = true
 tags = ["infra", "gitops"]
