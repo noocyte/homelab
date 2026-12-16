@@ -319,9 +319,13 @@ which otherwise pile up.
 1. Disk snapshot `auto-patch-YYYYMMDD` (no RAM state; works with the GPU and
    virtiofs attached, the guest agent freezes the filesystem for it). It
    covers the VM disk only, not the virtiofs shares on the ZFS pool.
-2. `apt-get update && apt-get full-upgrade` inside the VM through the guest
-   agent (keeps existing config files; no `autoremove`, see the driver note
-   above). Apt log in the VM: `/var/log/vm-patch-apt.log`.
+2. `dpkg --configure -a`, `apt-get update` and `apt-get full-upgrade` inside
+   the VM (keeps existing config files; no `autoremove`, see the driver note
+   above). The guest agent only starts them as a separate unit
+   (`systemd-run --unit=vm-patch-apt`) and then polls until it is done: run as
+   a child of the agent, an upgrade of `qemu-guest-agent` restarted the agent
+   and killed apt halfway (2026-12-13, Plex was left uninstalled). Apt log in
+   the VM: `/var/log/vm-patch-apt.log`.
 3. Reboots the VM when something was upgraded or a reboot is required.
 4. Waits until `nvidia-smi`, Plex (`:32400/identity`), Immich
    (`:2283/api/server/ping`) and the GPU exporter (`:9835`) answer.
