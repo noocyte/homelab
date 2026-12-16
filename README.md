@@ -331,7 +331,7 @@ redeploying the backup stack between 02:30 and ~03:15.
 | 8428 | VictoriaMetrics (HA writes here, Grafana reads; web UI at `/vmui`) |
 | 9428 | VictoriaLogs (central logs; web UI at `/select/vmui`, kept 30 days, no backup) |
 | 5514/udp | Syslog into Vector → VictoriaLogs (UniFi) |
-| 6000 | Vector protocol: journals from Vector on pve and on Home Assistant OS |
+| 6000 | Vector protocol: journals (and container/file logs) from Vector on pve, Home Assistant OS, VM 102 plex-enc and LXC 100 nas-server |
 | 9130 | unpoller (`/metrics`, scraped by VictoriaMetrics) |
 | 9617 | pihole-exporter (`/metrics`, scraped by VictoriaMetrics) |
 | 9221 | pve-exporter (`/pve?target=192.168.0.107`, scraped by VictoriaMetrics) |
@@ -499,11 +499,11 @@ gives all sources one schema:
 
 | Field | Values |
 |---|---|
-| `host` (stream) | `docker-host`, `pve`, `homeassistant`, `UCGULT` |
+| `host` (stream) | `docker-host`, `pve`, `homeassistant`, `plex-enc`, `nas-server`, `UCGULT` |
 | `service` (stream) | compose project, container or systemd unit, syslog app (`unifi` for UniFi events) |
-| `container` (stream) | container name (docker-host; HA OS core/Supervisor/add-ons) |
+| `container` (stream) | container name (docker-host, plex-enc; HA OS core/Supervisor/add-ons) |
 | `level` | `debug` `info` `notice` `warning` `error` `critical` `unknown` |
-| `source` | `docker`, `journald`, `syslog` |
+| `source` | `docker`, `journald`, `syslog`, `file` |
 
 `level` comes from journald priority / syslog severity (not for containers:
 Docker's journald driver only knows stdout/stderr), otherwise from the
@@ -517,6 +517,8 @@ Komodo's routine database chatter (ferretdb "Command handled … ok", postgres
 |---|---|---|
 | Containers on docker-host | Vector, Docker API | `service:pihole`, `level:error` |
 | Proxmox host | Vector on pve, journal → 6000/tcp (see `proxmox/README.md`) | `host:pve service:pvedaemon.service` |
+| VM 102 plex-enc | Vector on the VM: journal, containers, Plex's server log → 6000/tcp (see `proxmox/README.md`) | `host:plex-enc service:plex`, `service:immich level:error` |
+| LXC 100 nas-server | Vector in the container: journal, Samba log → 6000/tcp (see `proxmox/README.md`) | `host:nas-server service:samba` |
 | Home Assistant OS | Vector add-on, journal → 6000/tcp (see below) | `service:homeassistant level:error`, `service:hassio_supervisor` |
 | UniFi (UCG Ultra) | syslog (CEF) → 5514/udp | `service:unifi`, `event:"Wired Client Disconnected"` |
 

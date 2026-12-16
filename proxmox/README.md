@@ -306,6 +306,42 @@ The dry run must list only the `Debian-Security` origin.
   docker compose up -d
   ```
 
+## VM 102 and nas-server: logs → VictoriaLogs
+
+Same as on the host: Vector 0.63.0 (the version docker-host runs), from the
+.deb without adding a repo, so neither apt upgrades nor `vm-patch.sh`
+touch it. Each forwards its journal to Vector on docker-host, plus its own
+log files and containers already in the common schema (`source` set).
+
+| Guest | Config | Sends |
+|---|---|---|
+| VM 102 plex-enc | `vector-plex-enc.yaml` | journal; Docker containers (Immich, gpu-exporter; Node.js stack traces joined into one line); `Plex Media Server.log` as `service:plex` (Plex's own log file, it does not log to the journal) |
+| LXC 100 nas-server | `vector-nas-server.yaml` | journal; Samba's `/var/log/samba/log.` as `service:samba` (Samba logs to files, `logging = file`) |
+
+Install on VM 102 (from the host, as root in the VM through the guest
+agent). The `vector` user needs the `docker` group to read container logs,
+which is root-equivalent on this VM:
+
+```sh
+qm guest exec 102 -- bash -c 'cd /tmp && curl -fLO https://github.com/vectordotdev/vector/releases/download/v0.63.0/vector_0.63.0-1_amd64.deb && apt-get install -y ./vector_0.63.0-1_amd64.deb && rm vector_0.63.0-1_amd64.deb && usermod -aG docker vector'
+qm guest exec 102 --pass-stdin 1 -- tee /etc/vector/vector.yaml < vector-plex-enc.yaml >/dev/null
+qm guest exec 102 -- systemctl enable --now vector
+```
+
+Install on nas-server (no curl in the container, so the .deb is fetched on
+the host; the `vector` user is in `adm`, which can read `/var/log/samba`):
+
+```sh
+curl -fLO https://github.com/vectordotdev/vector/releases/download/v0.63.0/vector_0.63.0-1_amd64.deb
+pct push 100 vector_0.63.0-1_amd64.deb /tmp/vector.deb
+pct exec 100 -- bash -c 'apt-get install -y /tmp/vector.deb && rm /tmp/vector.deb'
+pct push 100 vector-nas-server.yaml /etc/vector/vector.yaml
+pct exec 100 -- systemctl enable --now vector
+```
+
+Check: `host:plex-enc` / `host:nas-server` in VictoriaLogs within a minute.
+After a config change, copy the file again and `systemctl restart vector`.
+
 ## VM 102: monthly patching
 
 Since 2026-11-16 the host patches VM 102 by itself at **03:00 on the second

@@ -1,0 +1,78 @@
+# Vector on LXC 100 (nas-server): forwards the systemd journal and Samba's
+# log file to Vector on docker-host (compose/victorialogs). Installed as
+# /etc/vector/vector.yaml, see README.md → "nas-server: logs →
+# VictoriaLogs".
+#
+# The journal goes as is (docker-host's journal_norm maps it). Samba events
+# are put into the common schema here and carry `source`, so docker-host
+# passes them through unchanged.
+#
+# The disk buffer keeps up to 64 MiB while docker-host is down; Vector also
+# remembers its journal and file positions.
+
+data_dir: /var/lib/vector
+
+sources:
+  journal:
+    type: journald
+    # Current boot only: `current_boot_only: false` isn't supported with
+    # systemd 250-257 (Debian 13 has 257).
+
+  # Samba writes to "log." (log file = /var/log/samba/log.%m, no client
+  # name) and moves it to "log..old" at max log size. An entry is a header
+  # line "[date,  level] source(function)" and indented text lines.
+  samba:
+    type: file
+    include:
+      - /var/log/samba/log.
+      - /var/log/samba/log..old
+    ignore_older_secs: 86400
+    multiline:
+      start_pattern: '^\['
+      condition_pattern: '^\['
+      mode: halt_before
+      timeout_ms: 1000
+
+transforms:
+  # Samba debug levels: 0 error (but also start-up banners, so notice
+  # here), 1 warning, 2-3 notice, 4-5 info, higher debug.
+  samba_norm:
+    type: remap
+    inputs: [samba]
+    source: |
+      m = string(.message) ?? ""
+      p, err = parse_regex(m, r'^\[(?P<ts>\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2})\.\d+,\s+(?P<lvl>\d+)[^\]]*\] (?P<where>\S+)\s*\n(?P<msg>(?s).*)$')
+      ts = .timestamp
+      level = null
+      where = null
+      if err == null {
+        ts = parse_timestamp(string!(p.ts), "%Y/%m/%d %H:%M:%S", timezone: "UTC") ?? .timestamp
+        lvl = to_int(string!(p.lvl)) ?? 9
+        level = if lvl == 1 { "warning" } else if lvl <= 3 { "notice" } else if lvl <= 5 { "info" } else { "debug" }
+        where = string!(p.where)
+        m = strip_whitespace(replace(string!(p.msg), r'\n\s+', "\n"))
+      }
+      . = {
+        "timestamp": ts,
+        "message": m,
+        "host": "nas-server",
+        "service": "samba",
+        "level": level,
+        "where": where,
+        "source": "file"
+      }
+
+sinks:
+  docker_host:
+    type: vector
+    inputs: [journal, samba_norm]
+    address: http://192.168.0.240:6000
+    # No startup healthcheck: if docker-host is down when Vector starts, the
+    # check would stop Vector (same as on pve). The disk buffer holds the
+    # logs until docker-host answers.
+    healthcheck:
+      enabled: false
+    buffer:
+      type: disk
+      max_size: 67108864
+      when_full: block
