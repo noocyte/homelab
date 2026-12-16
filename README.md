@@ -479,6 +479,8 @@ condition clears; a still-firing alert repeats after 24 h.
 | Proxmox updates pending | pve has had updates waiting all of the last 14 days |
 | Pocket ID passkey added | a passkey was registered on any account (last 5 min, names the IP) |
 | Pocket ID login code used | a one-time login code was exchanged for a session (last 5 min, names the IP) |
+| Service down | a [service probe](#service-probes) has failed for 5 min (one alert per service, names it) |
+| Service probes missing | the `blackbox-*` scrapes fail or return nothing for 10 min (blackbox stack down) |
 
 Change rules in the file and merge (Grafana restarts and reloads them);
 provisioned rules can't be edited in the Grafana UI. A Proxmox kernel update
