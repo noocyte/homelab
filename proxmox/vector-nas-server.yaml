@@ -7,8 +7,8 @@
 # are put into the common schema here and carry `source`, so docker-host
 # passes them through unchanged.
 #
-# The disk buffer keeps up to 64 MiB while docker-host is down; Vector also
-# remembers its journal and file positions.
+# The disk buffer keeps up to 256 MiB (Vector's minimum) while docker-host
+# is down; Vector also remembers its journal and file positions.
 
 data_dir: /var/lib/vector
 
@@ -74,5 +74,5 @@ sinks:
       enabled: false
     buffer:
       type: disk
-      max_size: 67108864
+      max_size: 268435488
       when_full: block
