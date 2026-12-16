@@ -265,6 +265,12 @@ The dry run must list only the `Debian-Security` origin.
 
 ## VM 102 notes
 
+- node-exporter: Ubuntu's `prometheus-node-exporter` package (installed
+  2026-12-16 with `apt-get install prometheus-node-exporter` through the
+  guest agent), `:9100`, scraped by VictoriaMetrics as job `plex-enc-node`.
+  Updated by the monthly patch run. Its recommended extras came along: the
+  textfile collectors for pending apt updates (`apt_upgrades_pending`),
+  SMART and NVMe (little use on a virtual disk, harmless).
 - `qemu-guest-agent` runs inside the VM (installed 2026-11-03), so backups
   freeze the filesystem for a consistent image, and `qm guest exec 102 -- ...`
   works from the host.
