@@ -27,15 +27,34 @@ notify() {
   printf '%s\n' "$2" | mail -s "$1" root
 }
 
-# Run a shell command in the VM as root. Prints its output, returns its exit code.
-guest() {
+# Run a command in the VM as root. Prints its output, returns its exit code.
+guest_exec() {
   local timeout=$1; shift
-  qm guest exec "$VMID" --timeout "$timeout" -- bash -c "$*" | python3 -c '
+  qm guest exec "$VMID" --timeout "$timeout" -- "$@" | python3 -c '
 import json, sys
-r = json.load(sys.stdin)
+try:
+    r = json.load(sys.stdin)
+except ValueError:
+    sys.exit(125)
 sys.stdout.write(r.get("out-data", "") + r.get("err-data", ""))
 sys.exit(r.get("exitcode", 1) if r.get("exited") else 124)'
 }
+
+guest() { local timeout=$1; shift; guest_exec "$timeout" bash -c "$*"; }
+
+# The upgrade runs in its own systemd unit in the VM, not as a child of the
+# guest agent: an upgrade of qemu-guest-agent restarts the agent and would
+# kill apt halfway (2026-12-13). The exit code lands in APT_RC.
+APT_UNIT=vm-patch-apt
+APT_RC=/var/lib/vm-patch-apt.rc
+APT_SCRIPT='{
+  dpkg --configure -a --force-confdef --force-confold &&
+  apt-get update -q &&
+  apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
+} >/var/log/vm-patch-apt.log 2>&1
+echo $? >'"$APT_RC"
+
+apt_finished() { guest 30 "test -s $APT_RC"; }
 
 wait_for() {
   local what=$1 secs=$2; shift 2
@@ -64,16 +83,21 @@ patch() {
     return 1
   fi
 
-  local out
-  out=$(guest 3600 'export DEBIAN_FRONTEND=noninteractive
-    apt-get update -q >/var/log/vm-patch-apt.log 2>&1 &&
-    apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
-      full-upgrade >>/var/log/vm-patch-apt.log 2>&1
+  local out rc
+  if ! guest 60 "rm -f $APT_RC" ||
+     ! guest_exec 60 systemd-run --unit="$APT_UNIT" --collect \
+         --setenv=DEBIAN_FRONTEND=noninteractive bash -c "$APT_SCRIPT"; then
+    rc=125
+    out="could not start $APT_UNIT in the VM"
+  elif ! wait_for "apt run finished" 3600 apt_finished; then
+    rc=124
+    out="apt did not finish within an hour (unit $APT_UNIT in the VM)"
+  else
+    out=$(guest 60 "grep -E '^[0-9]+ upgraded' /var/log/vm-patch-apt.log | tail -1
+      [ -e /var/run/reboot-required ] && echo REBOOT-REQUIRED
+      exit \$(cat $APT_RC)")
     rc=$?
-    grep -E "^[0-9]+ upgraded" /var/log/vm-patch-apt.log | tail -1
-    [ -e /var/run/reboot-required ] && echo REBOOT-REQUIRED
-    exit $rc')
-  local rc=$?
+  fi
   log "apt: rc=$rc $out"
   local summary
   summary=$(grep -E '^[0-9]+ upgraded' <<<"$out" || echo "no summary")
