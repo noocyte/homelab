@@ -337,6 +337,7 @@ redeploying the backup stack between 02:30 and ~03:15.
 | 9221 | pve-exporter (`/pve?target=192.168.0.107`, scraped by VictoriaMetrics) |
 | 9100 | node-exporter for docker-host itself (`/metrics`, scraped by VictoriaMetrics) |
 | 8098 | cAdvisor, per-container CPU/memory (`/metrics`, scraped by VictoriaMetrics) |
+| 9115 | blackbox_exporter, service probes (`/probe`, used by VictoriaMetrics), see [Service probes](#service-probes) |
 | 41641/udp | Tailscale (host network) |
 | *(none)* | MCP servers: only on the tailnet node `homelab-mcp`, see [MCP for AI agents](#mcp-for-ai-agents) |
 | 8443, 8123, 19132/udp, 25500-25600 | Crafty / Minecraft (router port forwards point here) |
@@ -433,6 +434,32 @@ cAdvisor is limited to the cpu, memory and oom_event collectors. VM 102
 
 Dashboard: **Grafana → Proxmox → docker-host memory**. "Node Exporter Full"
 in the same folder also shows docker-host (pick job `docker-host-node`).
+
+### Service probes
+
+`compose/blackbox` runs blackbox_exporter on docker-host (host network,
+`:9115`). VictoriaMetrics asks it every 30 s to probe each service and
+stores `probe_success` (1 = answers) with a `service` label. Targets are in
+`compose/victoriametrics/scrape.yml` (jobs `blackbox-*`), modules in
+`compose/blackbox/blackbox.yml`.
+
+| service | Probe |
+|---|---|
+| plex | `http://192.168.0.52:32400/identity` |
+| immich | `http://192.168.0.52:2283/api/server/ping` |
+| home-assistant | `http://192.168.0.63:8123/manifest.json` |
+| grafana / teslamate / komodo / immich-public-proxy | `127.0.0.1` on :3000 `/api/health`, :4000, :9120, :3010 |
+| pocket-id | `https://identity.famnygaard.com/healthz`, through Cloudflare and cloudflared, so a tunnel outage counts too |
+| opencloud | `https://192.168.0.240/status.php` with Host/SNI `cloud.famnygaard.com` (the name has no public DNS record) |
+| samba / nfs | TCP connect to 192.168.0.220:445 (LXC 100) and 192.168.0.107:2049 (pve) |
+| pihole / pihole-secondpi | DNS query for the local record `docker-host.home.lan` on .240 / .241 |
+
+Probe by hand: `curl 'http://192.168.0.240:9115/probe?module=http_2xx&target=http://192.168.0.52:32400/identity'`.
+Down right now: `probe_success == 0` in VictoriaMetrics (`/vmui`), also
+through the MCP server.
+
+The probes run on docker-host, so they cannot report docker-host or pve
+itself being down.
 
 ### Alerts (Grafana → Home Assistant → phone)
 

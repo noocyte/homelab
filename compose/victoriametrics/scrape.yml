@@ -63,3 +63,70 @@ scrape_configs:
     scrape_interval: 60s
     static_configs:
       - targets: ["192.168.0.240:9310"]
+
+  # Service probes through blackbox_exporter (compose/blackbox): one job per
+  # probe module. probe_success{service=...} is 1 when the target answers;
+  # Grafana alerts "Service down" and "Service probes missing" use it.
+  - job_name: blackbox-http
+    scrape_interval: 30s
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ["http://192.168.0.52:32400/identity"]
+        labels: { service: plex }
+      - targets: ["http://192.168.0.52:2283/api/server/ping"]
+        labels: { service: immich }
+      - targets: ["http://192.168.0.63:8123/manifest.json"]
+        labels: { service: home-assistant }
+      - targets: ["http://127.0.0.1:3000/api/health"]
+        labels: { service: grafana }
+      - targets: ["http://127.0.0.1:4000/"]
+        labels: { service: teslamate }
+      - targets: ["http://127.0.0.1:9120/"]
+        labels: { service: komodo }
+      - targets: ["http://127.0.0.1:3010/"]
+        labels: { service: immich-public-proxy }
+      - targets: ["https://identity.famnygaard.com/healthz"]
+        labels: { service: pocket-id }
+    relabel_configs: &blackbox_relabel
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 192.168.0.240:9115
+
+  - job_name: blackbox-opencloud
+    scrape_interval: 30s
+    metrics_path: /probe
+    params:
+      module: [http_opencloud]
+    static_configs:
+      - targets: ["https://192.168.0.240/status.php"]
+        labels: { service: opencloud }
+    relabel_configs: *blackbox_relabel
+
+  - job_name: blackbox-tcp
+    scrape_interval: 30s
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - targets: ["192.168.0.220:445"]
+        labels: { service: samba }
+      - targets: ["192.168.0.107:2049"]
+        labels: { service: nfs }
+    relabel_configs: *blackbox_relabel
+
+  - job_name: blackbox-dns
+    scrape_interval: 30s
+    metrics_path: /probe
+    params:
+      module: [dns_local]
+    static_configs:
+      - targets: ["192.168.0.240"]
+        labels: { service: pihole }
+      - targets: ["192.168.0.241"]
+        labels: { service: pihole-secondpi }
+    relabel_configs: *blackbox_relabel
