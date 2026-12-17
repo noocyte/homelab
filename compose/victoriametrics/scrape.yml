@@ -64,6 +64,14 @@ scrape_configs:
     static_configs:
       - targets: ["192.168.0.52:9100"]
 
+  # secondpi (backup Pi-hole, Raspberry Pi): Debian's prometheus-node-exporter
+  # package without recommends, installed by hand (README.md → "Backup DNS
+  # (secondpi)"). Includes the Pi's under-voltage alarm (rpi_volt).
+  - job_name: secondpi-node
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["192.168.0.241:9100"]
+
   # MG4 trip logger (compose/teslamate): time of the last MQTT message,
   # used by the Grafana alert "MG4 logger silent".
   - job_name: saic2postgresql
