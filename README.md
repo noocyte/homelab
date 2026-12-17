@@ -433,6 +433,7 @@ cAdvisor is limited to the cpu, memory and oom_event collectors. VM 102
 (plex-enc) has its own node-exporter (Ubuntu package, job `plex-enc-node`,
 see `proxmox/README.md` → "VM 102 notes"), e.g.
 `node_filesystem_avail_bytes{job="plex-enc-node",mountpoint="/"}`.
+secondpi has one too (job `secondpi-node`, see "Backup DNS (secondpi)").
 
 Dashboard: **Grafana → Proxmox → docker-host memory**. "Node Exporter Full"
 in the same folder also shows docker-host (pick job `docker-host-node`).
@@ -790,6 +791,15 @@ sudo systemctl enable --now vector
 ```
 
 After a config change, copy the file again and `sudo systemctl restart vector`.
+
+Metrics from the Pi itself: Debian's `prometheus-node-exporter` on :9100,
+job `secondpi-node`. Installed without recommends
+(`sudo apt-get install --no-install-recommends prometheus-node-exporter`);
+the recommended collectors would pull in IPMI, SNMP and smartmontools, which
+a Pi has no use for, so there is no pending-apt-updates metric here. Useful
+series: `node_hwmon_temp_celsius{job="secondpi-node"}`,
+`node_hwmon_in_lcrit_alarm_volts{job="secondpi-node"}` (1 = under-voltage
+right now), `node_filesystem_avail_bytes{job="secondpi-node",mountpoint="/"}`.
 
 ## Heat pumps (Varmepumper)
 
