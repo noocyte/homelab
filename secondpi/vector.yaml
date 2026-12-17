@@ -1,0 +1,54 @@
+# Vector on secondpi (backup Pi-hole, 192.168.0.241): forwards the systemd
+# journal and the Docker containers (Pi-hole, its exporter, Komodo
+# Periphery) to Vector on docker-host (compose/victorialogs). Installed as
+# /etc/vector/vector.yaml, see README.md → "Backup DNS (secondpi)".
+#
+# The journal goes as is (docker-host's journal_norm maps it); it includes
+# the kernel's under-voltage warnings. Container events are put into the
+# common schema here and carry `source`, so docker-host passes them through.
+#
+# secondpi is the DNS that keeps answering when docker-host is down, so the
+# disk buffer matters here: it keeps up to 256 MiB until docker-host is
+# back. Vector also remembers its journal position.
+
+data_dir: /var/lib/vector
+
+sources:
+  journal:
+    type: journald
+    # Current boot only: `current_boot_only: false` isn't supported with
+    # systemd 250-257 (Debian 13 has 257).
+
+  docker:
+    type: docker_logs
+
+transforms:
+  docker_norm:
+    type: remap
+    inputs: [docker]
+    source: |
+      . = {
+        "timestamp": .timestamp,
+        "message": replace(string(.message) ?? "", r'\x1b\[[0-9;]*[A-Za-z]', ""),
+        "host": "secondpi",
+        "service": .label."com.docker.compose.project" || .container_name,
+        "container": .container_name,
+        "image": .image,
+        "stream": .stream,
+        "source": "docker"
+      }
+
+sinks:
+  docker_host:
+    type: vector
+    inputs: [journal, docker_norm]
+    address: http://192.168.0.240:6000
+    # No startup healthcheck: if docker-host is down when Vector starts, the
+    # check would stop Vector. The disk buffer holds the logs until
+    # docker-host answers.
+    healthcheck:
+      enabled: false
+    buffer:
+      type: disk
+      max_size: 268435488
+      when_full: block

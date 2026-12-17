@@ -331,7 +331,7 @@ redeploying the backup stack between 02:30 and ~03:15.
 | 8428 | VictoriaMetrics (HA writes here, Grafana reads; web UI at `/vmui`) |
 | 9428 | VictoriaLogs (central logs; web UI at `/select/vmui`, kept 30 days, no backup) |
 | 5514/udp | Syslog into Vector → VictoriaLogs (UniFi) |
-| 6000 | Vector protocol: journals (and container/file logs) from Vector on pve, Home Assistant OS, VM 102 plex-enc and LXC 100 nas-server |
+| 6000 | Vector protocol: journals (and container/file logs) from Vector on pve, Home Assistant OS, VM 102 plex-enc, LXC 100 nas-server and secondpi |
 | 9130 | unpoller (`/metrics`, scraped by VictoriaMetrics) |
 | 9617 | pihole-exporter (`/metrics`, scraped by VictoriaMetrics) |
 | 9221 | pve-exporter (`/pve?target=192.168.0.107`, scraped by VictoriaMetrics) |
@@ -501,9 +501,9 @@ gives all sources one schema:
 
 | Field | Values |
 |---|---|
-| `host` (stream) | `docker-host`, `pve`, `homeassistant`, `plex-enc`, `nas-server`, `UCGULT` |
+| `host` (stream) | `docker-host`, `pve`, `homeassistant`, `plex-enc`, `nas-server`, `secondpi`, `UCGULT` |
 | `service` (stream) | compose project, container or systemd unit, syslog app (`unifi` for UniFi events) |
-| `container` (stream) | container name (docker-host, plex-enc; HA OS core/Supervisor/add-ons) |
+| `container` (stream) | container name (docker-host, plex-enc, secondpi; HA OS core/Supervisor/add-ons) |
 | `level` | `debug` `info` `notice` `warning` `error` `critical` `unknown` |
 | `source` | `docker`, `journald`, `syslog`, `file` |
 
@@ -521,6 +521,7 @@ Komodo's routine database chatter (ferretdb "Command handled … ok", postgres
 | Proxmox host | Vector on pve, journal → 6000/tcp (see `proxmox/README.md`) | `host:pve service:pvedaemon.service` |
 | VM 102 plex-enc | Vector on the VM: journal, containers, Plex's server log → 6000/tcp (see `proxmox/README.md`) | `host:plex-enc service:plex`, `service:immich level:error` |
 | LXC 100 nas-server | Vector in the container: journal, Samba log → 6000/tcp (see `proxmox/README.md`) | `host:nas-server service:samba` |
+| secondpi | Vector on the Pi: journal, containers → 6000/tcp (see "Backup DNS (secondpi)") | `host:secondpi`, `host:secondpi Undervoltage` |
 | Home Assistant OS | Vector add-on, journal → 6000/tcp (see below) | `service:homeassistant level:error`, `service:hassio_supervisor` |
 | UniFi (UCG Ultra) | syslog (CEF) → 5514/udp | `service:unifi`, `event:"Wired Client Disconnected"` |
 
@@ -772,6 +773,23 @@ The Pi-hole that came with the Pi's OS image (installed natively) was
 removed on 2026-11-21 (files, cron jobs, `pihole` user, `pihole-meta` and its
 dependencies); a copy of all its files is in
 `~/pihole-native-full-backup-2026-11-21.tgz` on the Pi.
+
+Logs: Vector 0.63.0 from the arm64 .deb (no repo added, so apt upgrades
+don't touch it) forwards the journal and the containers to docker-host
+(`secondpi/vector.yaml`, `host:secondpi`). The journal includes the kernel's
+under-voltage warnings (the charger is marginal, hence `arm_freq=600` in
+`/boot/firmware/config.txt`). The `vector` user needs the `docker` group to
+read container logs, which is root-equivalent on the Pi. On the Pi:
+
+```sh
+cd /tmp && curl -fLO https://github.com/vectordotdev/vector/releases/download/v0.63.0/vector_0.63.0-1_arm64.deb
+sudo apt-get install -y ./vector_0.63.0-1_arm64.deb && rm vector_0.63.0-1_arm64.deb
+sudo usermod -aG docker vector
+sudo tee /etc/vector/vector.yaml < vector.yaml >/dev/null
+sudo systemctl enable --now vector
+```
+
+After a config change, copy the file again and `sudo systemctl restart vector`.
 
 ## Heat pumps (Varmepumper)
 
