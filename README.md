@@ -643,7 +643,7 @@ and check the host key fingerprint against pve's.
 Only the 03:00 sync reads `/mnt/cloud/.zfs/snapshot`. Over NFS, every look
 in there (even `ls`) mounts the snapshots on pve, and ZFS unmounts them
 again after 5 minutes. When that happened every 15 minutes (backup-status,
-until #PR), pve's NFS server ended up answering "Stale file handle" for
+until #180), pve's NFS server ended up answering "Stale file handle" for
 every snapshot and the 2026-12-18 sync skipped OpenCloud's files. If
 `offsite-cloud` is late: on docker-host, `ls /mnt/cloud/.zfs/snapshot/<date>/`;
 if that says "Stale file handle", run `exportfs -f` on pve (clears the NFS
