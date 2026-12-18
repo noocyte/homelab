@@ -21,7 +21,7 @@ done again on a fresh install. The nightly config tarball
 | sanoid | `storage/immich`: 48 hourly, 14 daily, 8 weekly, 3 monthly |
 | sanoid | `storage/shares` (recursive: backups, `archive`, `media`): 14 daily. NFS and Samba clients can't change or delete snapshots, so files deleted or encrypted through a share (desktop, docker-host, any LAN device) stay in the last 14 days of snapshots, even after the nightly Jotta mirror has copied the damage. Restore: copy from `/storage/shares/.zfs/snapshot/<name>/`, or `zfs rollback`. Snapshot names are in UTC |
 | VM 102 `plex-enc` | Ubuntu 24.04, Immich (`compose/immich/`) + Plex |
-| LXC 100 `nas-server` | Debian 13, Samba (.220): shares `Shares`, `Media`, `Backups` (user `jarle`), `Cabin` (user `cabin`, see the main README) |
+| LXC 100 `nas-server` | Debian 13, Samba (.220): shares `Shares`, `Media`, `Backups` (user `jarle`), `Cabin` (user `cabin`, see the main README). Debian security updates install themselves (same files as the host, see below) |
 | VM 200 `docker-host` | Flatcar, rebuilt from this repo (see main README) |
 
 ## OpenCloud storage (`storage/cloud`)
@@ -263,6 +263,22 @@ systemctl list-timers 'apt-daily*'
 ```
 
 The dry run must list only the `Debian-Security` origin.
+
+**nas-server (LXC 100)** uses the same two files (since 2026-12-18; it had
+never been patched until then). Samba restarts itself when the package is
+updated. Normal Debian updates and libc/openssl restarts stay manual:
+`apt full-upgrade` in the container, then `pct reboot 100` when
+`/run/reboot-required` exists (Samba is gone for ~10 s; NFS is served by the
+host and isn't affected). `pct snapshot` doesn't work on this container
+(the `/storage/shares` bind mount); take a thin-LVM snapshot of its root
+disk instead: `lvcreate -s -n snap_vm-100-disk-0_<name> ssd-pool/vm-100-disk-0`.
+
+```sh
+pct exec 100 -- apt-get install -y unattended-upgrades
+pct push 100 apt/20auto-upgrades /etc/apt/apt.conf.d/20auto-upgrades --perms 644
+pct push 100 apt/52homelab-security-only /etc/apt/apt.conf.d/52homelab-security-only --perms 644
+pct exec 100 -- unattended-upgrade --dry-run -d
+```
 
 ## VM 102 notes
 
