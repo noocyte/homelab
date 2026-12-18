@@ -98,10 +98,13 @@ local_job teslamate       "TeslaMate DB"        $DAY  "$B/teslamate"       "$(ne
 local_job trip-planner    "Trip planner"        $DAY  "$B/trip-planner"    "$(newest_dir  "$B/trip-planner" '20*')"
 local_job pocket-id       "Pocket ID"           $DAY  "$B/pocket-id"       "$(newest_dir  "$B/pocket-id" '20*')"
 local_job opencloud       "OpenCloud state"     $DAY  "$B/opencloud"       "$(newest_file "$B/opencloud" 'opencloud-*.tar.gz')"
-# OpenCloud's files: the newest nightly ZFS snapshot of storage/cloud, by name
-# (YYYY-MM-DD, local midnight); total = the live folder's size is too slow to
-# measure here, so 0.
-snap=$(ls /sources/cloud/.zfs/snapshot 2>/dev/null | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | sort | tail -1)
+# OpenCloud's files: the newest nightly ZFS snapshot of storage/cloud (date,
+# local midnight), taken from the newest state tarball's name. The 02:20 job
+# names the tarball after the snapshot pve reports and writes it only after
+# the snapshot exists. Don't look in .zfs/snapshot here: over NFS that mounts
+# every snapshot on pve (README → "Files (OpenCloud)"). Total = the live
+# folder's size is too slow to measure here, so 0.
+snap=$(ls "$B/opencloud" 2>/dev/null | sed -n 's/^opencloud-\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\)\.tar\.gz$/\1/p' | sort | tail -1)
 snap_ts=0; [ -n "$snap" ] && snap_ts=$(date -d "$snap" +%s 2>/dev/null || echo 0)
 local_job opencloud-snapshot "OpenCloud files (ZFS snapshot)" $DAY "" "$snap_ts 0"
 local_job crafty          "Crafty / Minecraft"  $DAY  "$B/crafty"          "$(newest_file "$B/crafty/nightly" 'crafty-*.tar.gz')"
