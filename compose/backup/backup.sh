@@ -33,8 +33,10 @@ rclone sync /sources/immich jottacrypt:immich \
   --log-level INFO && ok immich || { log "ERROR: immich failed"; FAILED="$FAILED immich"; }
 
 # Everything else: each service writes its own backups to the ZFS share,
-# one folder each (see compose.yaml). Mirror each folder; the services keep
-# their own history (dated files/folders), so no --backup-dir here.
+# one folder each (see compose.yaml). Mirror each folder. Files the mirror
+# would delete or overwrite on Jotta are moved to history/<date>/<folder>
+# instead, so a night that copies damaged backups (encrypted, wiped) doesn't
+# destroy the good copies. history/ is pruned after HISTORY_DAYS (below).
 B=/sources/backups
 if ! [ -d "$B/teslamate" ]; then
   # Never mirror an empty/unmounted share: rclone sync would delete the
@@ -45,6 +47,7 @@ else
     if [ -n "$(ls -A "$B/$d" 2>/dev/null)" ]; then
       log "syncing $d"
       rclone sync "$B/$d" "jottacrypt:$d" \
+        --backup-dir "jottacrypt:history/$DATE/$d" \
         --exclude '*.partial' --exclude '*.partial/**' \
         --exclude '*.dat' --exclude '*.tmp/**' \
         --log-level INFO && ok "$d" || { log "ERROR: $d failed"; FAILED="$FAILED $d"; }
@@ -82,6 +85,26 @@ if grep -q " /sources/archive nfs" /proc/mounts && [ -n "$(ls -A /sources/archiv
     --log-level INFO && ok personal-archive || { log "ERROR: personal archive failed"; FAILED="$FAILED personal-archive"; }
 else
   log "WARNING: /sources/archive not mounted or empty, skipping personal archive"
+fi
+
+# Prune history/: delete date folders older than HISTORY_DAYS. Only names
+# that are dates are considered; archive/ (kept forever) is never touched.
+HISTORY_DAYS=30
+CUTOFF="$(date -d "@$(( $(date +%s) - HISTORY_DAYS * 86400 ))" +%Y%m%d)"
+if DIRS="$(rclone lsf --dirs-only jottacrypt:history 2>/dev/null)"; then
+  for n in $DIRS; do
+    n="${n%/}"
+    case "$n" in
+      [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+      *) continue ;;
+    esac
+    if [ "$(echo "$n" | tr -d -)" -lt "$CUTOFF" ]; then
+      log "pruning history/$n"
+      rclone purge "jottacrypt:history/$n" --log-level INFO || log "WARNING: pruning history/$n failed"
+    fi
+  done
+else
+  log "history/ not listed (none yet?), nothing to prune"
 fi
 
 [ -z "$FAILED" ] || { log "failed:$FAILED"; exit 1; }
