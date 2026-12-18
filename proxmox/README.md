@@ -9,7 +9,7 @@ done again on a fresh install. The nightly config tarball
 
 | What | Details |
 |---|---|
-| ZFS pool `storage` | 4 disks, raidz1, mounted at `/storage`. Datasets `storage/immich` (zstd, atime off; sanoid snapshots), `storage/shares` (+ `media`), `storage/cloud` (OpenCloud, see below) |
+| ZFS pool `storage` | 4 disks, raidz1, mounted at `/storage`. Datasets `storage/immich` (zstd, atime off; sanoid snapshots), `storage/shares` (+ `media`, `archive`; sanoid snapshots), `storage/cloud` (OpenCloud, see below) |
 | `ssd-pool` | LVM-thin on the SSD: system disks of VM 102, VM 200, LXC 100 |
 | Network | `vmbr0` on `nic0`, 192.168.0.107/24, gw .1 |
 | NFS export | `/storage/shares/backups` → 192.168.0.0/24, `all_squash,anonuid=100000`. VM 200 mounts it as `/mnt/backups`; Home Assistant mounts its subfolder `homeassistant/` (HA → Settings → System → Storage, `NASBACKUP`) |
@@ -19,6 +19,7 @@ done again on a fresh install. The nightly config tarball
 | GPU passthrough | IOMMU on by kernel default (cmdline is just `quiet`); vfio modules in `/etc/modules`. GTX 1060 bound to `vfio-pci` at boot (see below). VM 102 `hostpci0: 01:00` |
 | Shutdown order | `pve-guests` starts after `nfs-server` (see below), so the guests stop before the NFS server does |
 | sanoid | `storage/immich`: 48 hourly, 14 daily, 8 weekly, 3 monthly |
+| sanoid | `storage/shares` (recursive: backups, `archive`, `media`): 14 daily. NFS and Samba clients can't change or delete snapshots, so files deleted or encrypted through a share (desktop, docker-host, any LAN device) stay in the last 14 days of snapshots, even after the nightly Jotta mirror has copied the damage. Restore: copy from `/storage/shares/.zfs/snapshot/<name>/`, or `zfs rollback`. Snapshot names are in UTC |
 | VM 102 `plex-enc` | Ubuntu 24.04, Immich (`compose/immich/`) + Plex |
 | LXC 100 `nas-server` | Debian 13, Samba (.220): shares `Shares`, `Media`, `Backups` (user `jarle`), `Cabin` (user `cabin`, see the main README) |
 | VM 200 `docker-host` | Flatcar, rebuilt from this repo (see main README) |
