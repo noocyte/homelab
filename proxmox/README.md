@@ -12,8 +12,10 @@ done again on a fresh install. The nightly config tarball
 | ZFS pool `storage` | 4 disks, raidz1, mounted at `/storage`. Datasets `storage/immich` (zstd, atime off; sanoid snapshots), `storage/shares` (+ `media`, `archive`; sanoid snapshots), `storage/cloud` (OpenCloud, see below) |
 | `ssd-pool` | LVM-thin on the SSD: system disks of VM 102, VM 200, LXC 100 |
 | Network | `vmbr0` on `nic0`, 192.168.0.107/24, gw .1 |
-| NFS export | `/storage/shares/backups` → 192.168.0.0/24, `all_squash,anonuid=100000`. VM 200 mounts it as `/mnt/backups`; Home Assistant mounts its subfolder `homeassistant/` (HA → Settings → System → Storage, `NASBACKUP`) |
-| NFS export | `/storage/shares/archive` → 192.168.0.0/24, same options. Desktop: `/var/mnt/bigarchive`; VM 200: `/mnt/archive` (read-only, for the Jotta backup) |
+| NFS export | `/storage/shares/backups` → .240 (VM 200), .63 (Home Assistant), .97 (desktop, fixed in UniFi), `rw,all_squash,anonuid=100000`. VM 200 mounts it as `/mnt/backups`; Home Assistant mounts its subfolder `homeassistant/` (HA → Settings → System → Storage, `NASBACKUP`); desktop `/var/mnt/bigbackup` |
+| NFS export | `/storage/shares/archive` → .240 read-only (VM 200 `/mnt/archive`, for the Jotta backup), .97 read-write (desktop `/var/mnt/bigarchive`), same squash options |
+| NFS export | `/storage/shares/media` → .97 only (desktop `/var/mnt/bigmedia`), `rw,all_squash,anonuid=1000,anongid=1000` (files belong to uid 1000). In `/etc/exports`, not the ZFS `sharenfs` property (off since 2026-12-18). VM 102 reads media through virtiofs, not NFS |
+| NFS access | Only the addresses above (since 2026-12-18; before that the whole LAN could mount and write `backups`/`archive`/`media`). A new NFS client needs a fixed IP in UniFi and its own entry, then `exportfs -ra`. Tailnet devices that reach pve through the docker-host subnet router arrive as .240 |
 | NFS export | `/storage/cloud` → 192.168.0.240 only, `all_squash,anonuid=1000,anongid=1000,crossmnt`. VM 200: `/mnt/cloud` (OpenCloud) |
 | virtiofs mappings | `immich-fs` → `/storage/immich` (VM 102, VM 200 read-only), `media-fs` → `/storage/shares/media` (VM 102) |
 | GPU passthrough | IOMMU on by kernel default (cmdline is just `quiet`); vfio modules in `/etc/modules`. GTX 1060 bound to `vfio-pci` at boot (see below). VM 102 `hostpci0: 01:00` |
