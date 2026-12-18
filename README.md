@@ -203,7 +203,13 @@ Every service writes its own backups to **one place**: the ZFS share
 `/storage/shares/backups` on Proxmox (raidz1), mounted on the docker VM as
 `/mnt/backups` (NFS), one folder per service. At 03:00 the `backup` stack
 mirrors each folder, encrypted, to Jottacloud `jottacrypt:<folder>`. History
-lives in the folders themselves (dated files), so Jotta is a plain mirror.
+lives in the folders themselves (dated files). On Jotta, whatever a night's
+mirror deletes or overwrites is moved to `jottacrypt:history/<date>/<folder>`
+and kept 30 days (pruned at the end of `backup.sh`), so a night that copies
+damaged backups (encrypted, wiped) doesn't destroy the good off-site copies.
+`archive/` (Immich, OpenCloud files, personal archive) is kept forever and
+never pruned. Restore after a bad night: copy `history/<date>/<folder>` back
+over `<folder>` (the date is the night the damage arrived).
 Immich is the exception: its library and DB dumps are synced straight from
 `storage/immich`.
 
