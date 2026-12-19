@@ -283,3 +283,39 @@ groups:
               expression: A
               conditions:
                 - evaluator: { type: lt, params: [100] }
+
+  # secondpi (Raspberry Pi 3 B+, backup DNS) runs on a marginal charger, held
+  # stable by arm_freq=600 (README.md → "Backup DNS (secondpi)"). The
+  # rpi_volt alarm is 1 only while the voltage is low, so a single scrape
+  # misses short dips: the rule looks at the maximum over the last 10 min and
+  # fires when dips keep coming for 10 min. NoData (Pi or exporter down) is
+  # OK here; the pihole-secondpi probe covers that.
+  - orgId: 1
+    name: hardware
+    folder: Homelab
+    interval: 1m
+    rules:
+      - uid: secondpi-undervoltage
+        title: secondpi under-voltage
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          summary: 'secondpi keeps reporting under-voltage (rpi_volt alarm, repeatedly for 10+ min). The charger is failing or the Pi draws more than it can give; DNS on .241 may get unstable. Journal: host:secondpi Undervoltage.'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: victoriametrics
+            model:
+              refId: A
+              instant: true
+              expr: 'max_over_time(node_hwmon_in_lcrit_alarm_volts{job="secondpi-node",chip="soc:firmware_raspberrypi_hwmon"}[10m])'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
