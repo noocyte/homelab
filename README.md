@@ -490,6 +490,7 @@ condition clears; a still-firing alert repeats after 24 h.
 | Pocket ID login code used | a one-time login code was exchanged for a session (last 5 min, names the IP) |
 | Service down | a [service probe](#service-probes) has failed for 5 min (one alert per service, names it) |
 | Service probes missing | the `blackbox-*` scrapes fail or return nothing for 10 min (blackbox stack down) |
+| secondpi under-voltage | the Pi's under-voltage alarm (`node_hwmon_in_lcrit_alarm_volts`, job `secondpi-node`) seen in every 10-min window for 10 min (charger failing) |
 
 Change rules in the file and merge (Grafana restarts and reloads them);
 provisioned rules can't be edited in the Grafana UI. A Proxmox kernel update
