@@ -56,9 +56,9 @@ the key has a passphrase and the agent may just be empty.
 
 ## Safety
 
-- **Never press the Loxone `button.hjemme`, `button.borte` or `button.ferie`
-  as a test.** They switch lights house-wide, lock/unlock the front door and
-  set frost on the heating.
+- **Never press the Loxone `button.borte` or `button.ferie` as a test.** They
+  switch lights house-wide, lock the front door and set frost on the
+  heating. `button.hjemme` is safe to test.
 - No setpoint or Loxone changes without an explicit yes.
 - Before deleting or overwriting anything on a host, look at it and keep a
   copy (session scratchpad) so it can be put back.
