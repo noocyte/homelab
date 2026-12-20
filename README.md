@@ -817,6 +817,60 @@ series: `node_hwmon_temp_celsius{job="secondpi-node"}`,
 `node_hwmon_in_lcrit_alarm_volts{job="secondpi-node"}` (1 = under-voltage
 right now), `node_filesystem_avail_bytes{job="secondpi-node",mountpoint="/"}`.
 
+## House mode, Borte and God natt (KNX)
+
+Everything here lives in Home Assistant and on the KNX bus; nothing is in
+this repo. The rule: a button in HA sends the same KNX signal as the wall
+panel, and every effect hangs off what appears on the bus, so panel and HA
+button always do the same thing.
+
+**Shared by Borte and God natt.** Both make the entrance panel (1.1.30) send
+0 on 1/0/3 and lock the front door via 1/2/31. On 1/0/3 = 0:
+
+- the KNX actuators switch their own lights off;
+- *Lys av ved Borte / God natt* (`automation.borte_knapp`) turns on
+  `scene.stua_av` and `scene.kjellerstua_av` and turns off an explicit list
+  of non-KNX lights (no "all except"); add new lights to that list;
+- *Garasjelys hold på* switches "Keep the lights on" for the garage off.
+
+**Borte only.** Loxone sends scene 7 on 1/0/0 and does its own house-wide
+actions. *Husmodus: følg Hjemme/Borte/Ferie fra KNX* sets
+`input_select.husmodus` from the bus: scene 6 = Hjemme, scene 7 = Borte,
+scene 7 plus frost (3/1/12 = 1) = Ferie. HA never sets the mode on its own.
+The HA button *Borte* presses the Loxone `button.borte` (HA's own `knx.send`
+would not produce a `knx_event`, so `husmodus` would not follow).
+
+**God natt only.** 5 on 2/2/110 (bedroom panel, or the HA button, which sends
+exactly that). It puts both heat pumps in night mode (see Heat pumps);
+`husmodus` stays Hjemme.
+
+**Coming home.** *Husmodus: noen kom hjem → Hjemme*: in Borte, if the front
+or terrace door opens and there is motion inside within 5 min, HA presses
+the Loxone `button.hjemme`. Loxone then sends scene 6, so the house mode
+changes on the bus and `husmodus` follows like after a panel press. Doors are
+ignored for the first 10 min after the mode changed (leaving the house). In
+Ferie HA only sends a phone notification with a Hjemme button.
+
+### Garage light (KNX detector 1.1.10)
+
+The B.E.G. RC-Plus-Next-KNX in the garage switches the light itself: output
+1/1/27 is linked to the relay channel (as is 2/4/0). ETS settings: run-on
+15 min, brightness setpoint 1200 lx (the maximum; the detector has no
+"ignore daylight" option, and it is indoors), on telegram at every
+detection, lock on 1 with "lock and send ON", unlock sends OFF.
+
+- `light.garasje_lys` writes 2/4/0 and reads its state from 1/1/27.
+- **Keep the lights on** (`input_boolean.garage_lights`) locks the detector
+  via 1/1/110: light on and held. Off after 6 h, on Borte and on God natt.
+  Unlocking sends OFF; motion turns it straight back on if someone is there.
+- **External motion** 1/1/31: the outdoor Hue sensors and the Tesla coming
+  within 30 of home send 1, which starts the detector's 15 min.
+
+ETS6 runs in the Windows VM on the desktop. The Loxone Miniserver is the
+only KNX/IP interface and has one tunnel, so disable HA's KNX integration
+while ETS is connected. Partial download to 1.1.10 fails ("protected or
+non-existent memory block"); use *Download application*.
+
 ## Heat pumps (Varmepumper)
 
 Both air-to-air heat pumps are controlled over Sensibo (IR). The logic is the
