@@ -110,7 +110,7 @@ services:
 
   abrp:
     container_name: TeslaMate_ABRP
-    image: fetzu/teslamate-abrp:4.0.2
+    image: fetzu/teslamate-abrp:4.1.0
     restart: always
     depends_on:
       - database
