@@ -1,14 +1,16 @@
 # Nightly backup of Pocket ID to the ZFS share: /backups/<date>/ holds a
-# consistent copy of the database (SQLite online backup API, safe while
-# Pocket ID runs) plus uploads/. 14 days are kept; the backup stack mirrors
+# consistent copy of both databases (SQLite online backup API, safe while
+# Pocket ID runs): pocket-id.db (users, clients, keys) and francis.db (v3:
+# admin settings, sessions, login codes), plus uploads/. 14 days are kept; the backup stack mirrors
 # the folder to Jotta at 03:00.
 #
 # Run by Ofelia in the pocket-id-backup container.
 # /data = /srv/pocket-id/data, /backups = /mnt/backups/pocket-id (NFS → ZFS).
 #
 # Restore: stop pocket-id, delete pocket-id.db-wal / -shm in
-# /srv/pocket-id/data, copy pocket-id.db.backup there as pocket-id.db and
-# uploads/ next to it, chown -R 1000:1000, start pocket-id. Komodo must
+# /srv/pocket-id/data and francis.db-wal / -shm, copy pocket-id.db.backup
+# and francis.db.backup there as pocket-id.db and francis.db and uploads/
+# next to them, chown -R 1000:1000, start pocket-id. Komodo must
 # still have the same POCKET_ID_ENCRYPTION_KEY.
 import datetime
 import os
@@ -31,17 +33,25 @@ tmp = out + ".partial"
 shutil.rmtree(tmp, ignore_errors=True)
 os.makedirs(tmp)
 
-db = os.path.join(tmp, "pocket-id.db.backup")
-src = sqlite3.connect(os.path.join(DATA, "pocket-id.db"))
-dst = sqlite3.connect(db)
-src.backup(dst)
-src.close()
-result = dst.execute("PRAGMA integrity_check").fetchone()[0]
+def backup(name):
+    path = os.path.join(tmp, name + ".backup")
+    src = sqlite3.connect(os.path.join(DATA, name))
+    dst = sqlite3.connect(path)
+    src.backup(dst)
+    src.close()
+    result = dst.execute("PRAGMA integrity_check").fetchone()[0]
+    if result != "ok":
+        shutil.rmtree(tmp)
+        sys.exit(f"{name}: integrity check failed: {result}")
+    return dst
+
+dst = backup("pocket-id.db")
 users = dst.execute("SELECT count(*) FROM users").fetchone()[0]
 dst.close()
-if result != "ok":
+if not os.path.exists(os.path.join(DATA, "francis.db")):
     shutil.rmtree(tmp)
-    sys.exit(f"integrity check failed: {result}")
+    sys.exit("francis.db missing: Pocket ID v3 keeps settings and sessions there")
+backup("francis.db").close()
 
 if os.path.isdir(os.path.join(DATA, "uploads")):
     shutil.copytree(os.path.join(DATA, "uploads"), os.path.join(tmp, "uploads"))

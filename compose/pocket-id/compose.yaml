@@ -9,15 +9,21 @@
 #
 # APP_URL must never change: passkeys are bound to the domain.
 #
-# Data: /srv/pocket-id/data (SQLite DB in WAL mode + uploads). The signing
-# keys are in the DB, encrypted with POCKET_ID_ENCRYPTION_KEY (Komodo
-# secret, copy in the password manager): a restore needs both.
+# Data: /srv/pocket-id/data (SQLite DBs pocket-id.db + francis.db in WAL
+# mode, uploads). The signing keys are in the DB, encrypted with
+# POCKET_ID_ENCRYPTION_KEY (Komodo secret, copy in the password manager): a
+# restore needs both. /srv/pocket-id/cache (GeoLite DB, default avatars, the
+# v2 → v3 upgrade tool) needs no backup.
+#
+# The v3 image runs as 65532 by default; user 1000 keeps the owner of the
+# existing data and lets the backup container below read it.
 # Backup: backup-db.py at 02:55 → /mnt/backups/pocket-id/<date>/ (ZFS),
 #         the backup stack mirrors that to Jottacloud at 03:00.
 services:
   pocket-id:
-    image: ghcr.io/pocket-id/pocket-id:v2.19.3
+    image: ghcr.io/pocket-id/pocket-id:v3.3.0
     container_name: pocket-id
+    user: "1000:1000"
     restart: unless-stopped
     ports:
       - 127.0.0.1:1411:1411
@@ -30,6 +36,7 @@ services:
       - TZ=Europe/Oslo
     volumes:
       - /srv/pocket-id/data:/app/data
+      - /srv/pocket-id/cache:/app/cache
 
   # Idle Python container for the nightly DB backup (the Pocket ID image has
   # neither Python nor the sqlite3 CLI). Runs as Pocket ID's user (1000) so
