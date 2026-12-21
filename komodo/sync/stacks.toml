@@ -130,6 +130,10 @@ run_directory = "compose/trip-planner"
 config_files = [{ path = "backup-db.py", requires = "redeploy" }]
 # Reload Ofelia's jobs (trip-db-backup).
 post_deploy.command = "docker restart backup-scheduler || echo 'backup-scheduler not running yet - skipped'"
+environment = """
+TRIP_OIDC_CLIENT_ID = 3c7a83be-b24a-4bb7-92fe-e33f5ba96e51
+TRIP_OIDC_CLIENT_SECRET = [[TRIP_OIDC_CLIENT_SECRET]]
+"""
 
 [[stack]]
 name = "weatherrouter"
