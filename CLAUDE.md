@@ -23,11 +23,11 @@ content in this file, point to it.
 | Proxmox host `pve` | 192.168.0.107 | `root` | Set up by hand, see `proxmox/README.md` |
 | docker-host (VM 200, Flatcar) | 192.168.0.240 | `core` | Komodo; everything in `compose/` except the VM 102 stacks |
 | plex-enc (VM 102, Ubuntu 24.04) | 192.168.0.52 | `jarle` (no passwordless sudo) | Plex, Immich, gpu-exporter; root via `qm guest exec 102` on the host |
-| Home Assistant (HAOS) | 192.168.0.63 | `root` via the Advanced SSH add-on | API token in `~/.config/homelab/ha.env` |
-| Loxone Miniserver | see `~/.config/homelab/loxone.env` | admin | **Read-only use only** |
+| Home Assistant (HAOS) | 192.168.0.63 | `root` via the Advanced SSH add-on | API token on the desktop |
+| Loxone Miniserver | on the desktop | admin | **Read-only use only** |
 
-Credentials and webhook IDs are in `~/.config/homelab/` on the desktop,
-never in the repo. If SSH says "Permission denied", check `ssh -v` first:
+Credentials and webhook IDs are on the desktop (paths in the git-ignored
+`CLAUDE.local.md`), never in the repo. If SSH says "Permission denied", check `ssh -v` first:
 the key has a passphrase and the agent may just be empty.
 
 ## Changes and deploys

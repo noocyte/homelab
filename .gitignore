@@ -1,5 +1,6 @@
 # Secrets and generated files: never commit
 secrets/
+CLAUDE.local.md
 build/
 **/.env
 **/local_secret_*

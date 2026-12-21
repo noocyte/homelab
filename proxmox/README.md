@@ -148,8 +148,7 @@ Assistant as a webhook, and HA pushes them to the phone.
 
 - HA automation **"Proxmox notifications"** (`automation.proxmox_notifications`):
   webhook trigger (POST, local only) → `notify.mobile_app_pixel_8_pro`, title
-  `Proxmox: <title>`, message cut at 900 characters. The webhook ID is in
-  `~/.config/homelab/pve-ha-webhook.txt` on the desktop.
+  `Proxmox: <title>`, message cut at 900 characters.
 - Proxmox target `ha-push` (Datacenter → Notifications), stored as a secret
   `hookid`:
 
