@@ -215,7 +215,7 @@ groups:
             model:
               refId: A
               queryType: stats
-              expr: 'service:"pocket-id" container:"pocket-id" | unpack_json fields (msg, method, route, status, ip) | filter msg:="HTTP request completed" method:=POST route:="/api/one-time-access-token/:token" status:=200 | stats by (ip) count() as n'
+              expr: 'service:"pocket-id" container:"pocket-id" | unpack_json fields (msg, method, route, status, ip) | filter msg:="HTTP request completed" method:=POST route:="/api/one-time-access-token" status:=200 | stats by (ip) count() as n'
           - refId: C
             datasourceUid: __expr__
             model:
