@@ -192,7 +192,7 @@ Stored as Komodo Variables (secret), used in `komodo/sync/stacks.toml` as
 | `POCKET_ID_ENCRYPTION_KEY` | pocket-id (encrypts the signing keys in its DB; **must** be the original key) |
 | `TRAEFIK_CF_DNS_API_TOKEN` | traefik (Cloudflare token `traefik-acme`: Zone DNS Edit on famnygaard.com only, for the Let's Encrypt DNS challenge) |
 | `OPENCLOUD_IMPORT_RCLONE_PASS` | opencloud (`onedrive-import`: app token of jarle, rclone-obscured, expires 2027-06; temporary) |
-| `HA_ALERT_WEBHOOK` | teslamate (Grafana alerting → HA automation "Homelab alerts"; `http://192.168.0.63:8123/api/webhook/<id>`, local only; id in `~/.config/homelab/ha-alerts-webhook.txt`) |
+| `HA_ALERT_WEBHOOK` | teslamate (Grafana alerting → HA automation "Homelab alerts"; `http://192.168.0.63:8123/api/webhook/<id>`, local only) |
 | `GRAFANA_OIDC_CLIENT_SECRET` | teslamate (Grafana login with Pocket ID, client "Grafana") |
 | `TRIP_OIDC_CLIENT_SECRET` | trip-planner (TRIP login with Pocket ID, client "TRIP") |
 
@@ -579,8 +579,7 @@ port 1411 listens on 127.0.0.1 only (for cloudflared).
 | TRIP | "TRIP": confidential, **no PKCE** (TRIP 1.50 doesn't send it); callback `https://trip.famnygaard.com/auth`; users matched by Pocket ID username, created on first login | `compose/trip-planner` (`OIDC_*`); password login is off while OIDC is set, so no fallback when Pocket ID is down |
 | Komodo | "Komodo": confidential, PKCE, **group `admin` only**; callback `https://komodo.torvmyrvegen20.net/auth/oidc/callback` | `komodo/compose.env.example` → `/etc/komodo/compose.env` on docker-host (secret only there and in `secrets/komodo.env`); registration off, Pocket ID is linked to the existing user under Settings → Profile; password login stays |
 
-Planned: Proxmox (#135). Client IDs and secrets:
-password manager and `~/.config/homelab/pocket-id-<app>.env` on the desktop.
+Client secrets: password manager.
 
 **Add a new app:**
 
@@ -678,8 +677,7 @@ copy (`/mnt/backups/onedrive/jarle`) into his personal space every night at
 04:00 (`compose/opencloud/onedrive-import.sh`). Skips `Bilder`, `SkyDrive
 camera roll`, `Videoer` (in Immich); copies new and changed files, never
 deletes, never overwrites a newer file in OpenCloud. Auth: OpenCloud app
-token (6 months), Komodo secret `OPENCLOUD_IMPORT_RCLONE_PASS` (rclone-obscured;
-plain token in `~/.config/homelab/opencloud-import.env`). Run by hand:
+token (6 months), Komodo secret `OPENCLOUD_IMPORT_RCLONE_PASS` (rclone-obscured). Run by hand:
 `docker exec onedrive-import sh /scripts/onedrive-import.sh`. When OneDrive
 is cancelled: remove the service, its secret, `compose/backup/onedrive.sh`
 and its status row.
