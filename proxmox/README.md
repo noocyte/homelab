@@ -5,6 +5,18 @@ Managed by hand. PVE 9.3.1, kernel 7.0.14-28-pve (updated 2026-12-05; the
 done again on a fresh install. The nightly config tarball
 (below) holds the exact files.
 
+## Login
+
+`root@pam` with password + TOTP, behind Cloudflare Access (Pocket ID) on
+`proxmox.torvmyrvegen20.net`. **No Pocket ID (OIDC) realm, on purpose**
+(decided 2026-12-21, #135):
+
+- Pocket ID runs on docker-host, a VM on this host: when pve or docker-host
+  is in trouble, which is when Proxmox is needed most, Pocket ID is down too.
+- Access + an OIDC realm would make both locks the same Pocket ID session;
+  now a stolen session or a Pocket ID hole still stops at password + TOTP.
+- One admin, and Access already asks for the passkey: little to gain.
+
 ## Layout
 
 | What | Details |

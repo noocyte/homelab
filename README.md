@@ -579,7 +579,8 @@ port 1411 listens on 127.0.0.1 only (for cloudflared).
 | TRIP | "TRIP": confidential, **no PKCE** (TRIP 1.50 doesn't send it); callback `https://trip.famnygaard.com/auth`; users matched by Pocket ID username, created on first login | `compose/trip-planner` (`OIDC_*`); password login is off while OIDC is set, so no fallback when Pocket ID is down |
 | Komodo | "Komodo": confidential, PKCE, **group `admin` only**; callback `https://komodo.torvmyrvegen20.net/auth/oidc/callback` | `komodo/compose.env.example` → `/etc/komodo/compose.env` on docker-host (secret only there and in `secrets/komodo.env`); registration off, Pocket ID is linked to the existing user under Settings → Profile; password login stays |
 
-Planned: Proxmox (#135). Client IDs and secrets:
+Proxmox stays on `root@pam` + TOTP on purpose, see `proxmox/README.md` → Login.
+Client IDs and secrets:
 password manager and `~/.config/homelab/pocket-id-<app>.env` on the desktop.
 
 **Add a new app:**
