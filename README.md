@@ -363,7 +363,7 @@ stays untouched until the new instance is verified.
 3. Copy the dumps to the new VM and check their checksums.
 4. On the new VM: start only `database`, restore both dumps, compare row counts
    with serverlite.
-5. Copy `osrm-data` (or run `osrm-setup.sh`) (the mosquitto config is in git).
+5. Copy `osrm-data` (or run `osrm-setup.sh`); the mosquitto config comes from git.
 6. Set `deploy = true` for teslamate in `komodo/sync/stacks.toml`, push,
    execute the sync, and check the TeslaMate UI and Grafana.
 7. Only then stop TeslaMate on serverlite.
