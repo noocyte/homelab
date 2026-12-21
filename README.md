@@ -196,7 +196,7 @@ Stored as Komodo Variables (secret), used in `komodo/sync/stacks.toml` as
 | `GRAFANA_OIDC_CLIENT_SECRET` | teslamate (Grafana login with Pocket ID, client "Grafana") |
 | `TRIP_OIDC_CLIENT_SECRET` | trip-planner (TRIP login with Pocket ID, client "TRIP") |
 
-Not in Komodo: `secrets/komodo.env` (Komodo's own DB/admin/JWT secrets,
+Not in Komodo: `secrets/komodo.env` (Komodo's own DB/admin/JWT secrets and its Pocket ID client secret,
 embedded in the Ignition file) and `/srv/rclone/rclone.conf`.
 
 ## Backups
@@ -577,8 +577,9 @@ port 1411 listens on 127.0.0.1 only (for cloudflared).
 | OpenCloud | "OpenCloud Web" + `OpenCloudDesktop`, `OpenCloudAndroid`, `OpenCloudIOS`: all public, PKCE | `compose/opencloud`, see [Files (OpenCloud)](#files-opencloud) |
 | Grafana | "Grafana": confidential, PKCE; callback `https://grafana.torvmyrvegen20.net/login/generic_oauth`; group `admin` → Admin, everyone else Viewer | `compose/teslamate` (`GF_AUTH_GENERIC_OAUTH_*`); local `admin` login stays as the fallback |
 | TRIP | "TRIP": confidential, **no PKCE** (TRIP 1.50 doesn't send it); callback `https://trip.famnygaard.com/auth`; users matched by Pocket ID username, created on first login | `compose/trip-planner` (`OIDC_*`); password login is off while OIDC is set, so no fallback when Pocket ID is down |
+| Komodo | "Komodo": confidential, PKCE, **group `admin` only**; callback `https://komodo.torvmyrvegen20.net/auth/oidc/callback` | `komodo/compose.env.example` → `/etc/komodo/compose.env` on docker-host (secret only there and in `secrets/komodo.env`); registration off, Pocket ID is linked to the existing user under Settings → Profile; password login stays |
 
-Planned: Proxmox, Komodo (#135). Client IDs and secrets:
+Planned: Proxmox (#135). Client IDs and secrets:
 password manager and `~/.config/homelab/pocket-id-<app>.env` on the desktop.
 
 **Add a new app:**
