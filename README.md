@@ -193,6 +193,7 @@ Stored as Komodo Variables (secret), used in `komodo/sync/stacks.toml` as
 | `TRAEFIK_CF_DNS_API_TOKEN` | traefik (Cloudflare token `traefik-acme`: Zone DNS Edit on famnygaard.com only, for the Let's Encrypt DNS challenge) |
 | `OPENCLOUD_IMPORT_RCLONE_PASS` | opencloud (`onedrive-import`: app token of jarle, rclone-obscured, expires 2027-06; temporary) |
 | `HA_ALERT_WEBHOOK` | teslamate (Grafana alerting → HA automation "Homelab alerts"; `http://192.168.0.63:8123/api/webhook/<id>`, local only; id in `~/.config/homelab/ha-alerts-webhook.txt`) |
+| `GRAFANA_OIDC_CLIENT_SECRET` | teslamate (Grafana login with Pocket ID, client "Grafana") |
 
 Not in Komodo: `secrets/komodo.env` (Komodo's own DB/admin/JWT secrets,
 embedded in the Ignition file) and `/srv/rclone/rclone.conf`.
@@ -560,6 +561,7 @@ port 1411 listens on 127.0.0.1 only (for cloudflared).
 
 - `APP_URL` must never change: passkeys are bound to `identity.famnygaard.com`.
 - Every user is in the group `familie`; every app client allows only `familie`.
+- Group `admin` (only jarle) gives the admin role in apps that map groups to roles (Grafana).
 - Email login codes are off. The admin makes one-time login codes (1 hour).
 - Restore needs the backup **and** the Komodo secret `POCKET_ID_ENCRYPTION_KEY`.
 - Alerts to the phone: a passkey added, a one-time login code used.
@@ -572,8 +574,9 @@ port 1411 listens on 127.0.0.1 only (for cloudflared).
 | Cloudflare Access | "Cloudflare Access": confidential, PKCE | `cloudflare/` (OpenTofu); ID + secret in GitHub secrets |
 | Immich | "Immich": confidential, PKCE; callbacks `https://photos.famnygaard.com/auth/login`, `https://photos.famnygaard.com/user-settings`, `app.immich:///oauth-callback` | Immich → Administration → Settings → Authentication → OAuth (by hand) |
 | OpenCloud | "OpenCloud Web" + `OpenCloudDesktop`, `OpenCloudAndroid`, `OpenCloudIOS`: all public, PKCE | `compose/opencloud`, see [Files (OpenCloud)](#files-opencloud) |
+| Grafana | "Grafana": confidential, PKCE; callback `https://grafana.torvmyrvegen20.net/login/generic_oauth`; group `admin` → Admin, everyone else Viewer | `compose/teslamate` (`GF_AUTH_GENERIC_OAUTH_*`); local `admin` login stays as the fallback |
 
-Planned: Grafana, Proxmox, Komodo, TRIP (#135). Client IDs and secrets:
+Planned: Proxmox, Komodo, TRIP (#135). Client IDs and secrets:
 password manager and `~/.config/homelab/pocket-id-<app>.env` on the desktop.
 
 **Add a new app:**
