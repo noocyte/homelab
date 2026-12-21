@@ -7,6 +7,13 @@ services:
     restart: unless-stopped
     ports:
       - 8300:8000
+    # Login with Pocket ID (README → "Login (Pocket ID)"). With OIDC set, TRIP
+    # turns its password login off; these override storage/config.env.
+    environment:
+      - OIDC_DISCOVERY_URL=https://identity.famnygaard.com/.well-known/openid-configuration
+      - OIDC_CLIENT_ID=${TRIP_OIDC_CLIENT_ID}
+      - OIDC_CLIENT_SECRET=${TRIP_OIDC_CLIENT_SECRET}
+      - OIDC_REDIRECT_URI=https://trip.famnygaard.com/auth
     volumes:
       - /srv/trip-planner/storage:/app/storage
       - .:/scripts:ro                          # backup-db.py
