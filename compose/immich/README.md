@@ -58,3 +58,6 @@ weekly vzdump image of VM 102.
 - 2026-12-06: v3.4.1 → v3.4.2 (#98). Upstream compose unchanged, only
   `IMMICH_VERSION`. Images pulled beforehand, about 1 min downtime. Snapshot
   `pre-immich-v3-4-2`.
+- 2026-12-21: v3.4.2 → v3.4.3 (#192), security fix (exiftool RCE on upload).
+  Upstream compose unchanged, only `IMMICH_VERSION`. Images pulled
+  beforehand, about 25 s downtime. Snapshot `pre-immich-v3-4-3`.
