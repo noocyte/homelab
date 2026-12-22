@@ -97,6 +97,11 @@ systemd:
     - name: docker.service
       enabled: true
 
+    # The VM has no serial port, so this login prompt failed and restarted
+    # every 10 seconds.
+    - name: serial-getty@ttyS0.service
+      mask: true
+
     # ZFS backups share on the Proxmox host (NFS). Every local backup lands
     # here, one folder per service; the backup stack mirrors it to Jotta.
     - name: mnt-backups.mount
