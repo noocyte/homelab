@@ -135,6 +135,8 @@ services:
       - mosquitto
     environment:
       - MQTT_SERVER=mosquitto
+      - MQTT_USERNAME=abrp
+      - MQTT_PASSWORD=${MQTT_PASS_ABRP:?}
       - USER_TOKEN=${TESLAMATE_ABRP_TOKEN}
       - CAR_NUMBER=2
 
