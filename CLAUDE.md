@@ -23,6 +23,7 @@ content in this file, point to it.
 | Proxmox host `pve` | 192.168.0.107 | `root` | Set up by hand, see `proxmox/README.md` |
 | docker-host (VM 200, Flatcar) | 192.168.0.240 | `core` | Komodo; everything in `compose/` except the VM 102 stacks |
 | plex-enc (VM 102, Ubuntu 24.04) | 192.168.0.52 | `jarle` (no passwordless sudo) | Plex, Immich, gpu-exporter; root via `qm guest exec 102` on the host |
+| arr-stack (PC, Ubuntu 26.04) | 192.168.0.242 | `jarle` (passwordless sudo) | Sonarr, Radarr, Prowlarr, SABnzbd, Seerr in `/opt/arr-stack`; not in this repo, not in Komodo. Source: `/var/mnt/src/arr-stack` on the desktop |
 | Home Assistant (HAOS) | 192.168.0.63 | `root` via the Advanced SSH add-on | API token on the desktop |
 | Loxone Miniserver | on the desktop | admin | **Read-only use only** |
 

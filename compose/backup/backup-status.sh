@@ -108,6 +108,7 @@ snap=$(ls "$B/opencloud" 2>/dev/null | sed -n 's/^opencloud-\([0-9]\{4\}-[0-9]\{
 snap_ts=0; [ -n "$snap" ] && snap_ts=$(date -d "$snap" +%s 2>/dev/null || echo 0)
 local_job opencloud-snapshot "OpenCloud files (ZFS snapshot)" $DAY "" "$snap_ts 0"
 local_job crafty          "Crafty / Minecraft"  $DAY  "$B/crafty"          "$(newest_file "$B/crafty/nightly" 'crafty-*.tar.gz')"
+local_job arr-stack       "arr-stack"           $DAY  "$B/arr-stack"       "$(newest_dir  "$B/arr-stack" '20*')"
 local_job homeassistant   "Home Assistant"      $DAY  "$B/homeassistant"   "$(newest_file "$B/homeassistant" '*.tar')"
 # The cabin's HA, over Tailscale → Samba share "Cabin" on the NAS (see README).
 # Only full automatic backups count; add-on update backups land here too.
