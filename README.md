@@ -553,6 +553,7 @@ Komodo's routine database chatter (ferretdb "Command handled … ok", postgres
 | Source | How | Example query |
 |---|---|---|
 | Containers on docker-host | Vector, Docker API | `service:pihole`, `level:error` |
+| docker-host itself | Vector, `/var/log/journal`: kernel messages and level warning or worse | `host:docker-host source:journald`, `service:kernel` |
 | Proxmox host | Vector on pve, journal → 6000/tcp (see `proxmox/README.md`) | `host:pve service:pvedaemon.service` |
 | VM 102 plex-enc | Vector on the VM: journal, containers, Plex's server log → 6000/tcp (see `proxmox/README.md`) | `host:plex-enc service:plex`, `service:immich level:error` |
 | LXC 100 nas-server | Vector in the container: journal, Samba log → 6000/tcp (see `proxmox/README.md`) | `host:nas-server service:samba` |
