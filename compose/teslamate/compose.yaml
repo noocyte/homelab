@@ -11,6 +11,7 @@
 #   TESLAMATE_ABRP_TOKEN
 #   TESLAMATE_SAIC_TOPIC_PREFIX
 #   TESLAMATE_SAIC_DB_URI
+#   MQTT_PASS_*                one per Mosquitto user (see mosquitto/start.sh)
 #   HA_ALERT_WEBHOOK           Grafana alerting → HA (see grafana/provisioning/alerting-homelab.yml)
 #
 # Host paths:
@@ -142,8 +143,17 @@ services:
     restart: always
     ports:
       - 1883:1883
+    command: ["sh", "/mosquitto/config/start.sh"]
+    environment:
+      - MQTT_PASS_TESLAMATE=${MQTT_PASS_TESLAMATE:?}
+      - MQTT_PASS_ABRP=${MQTT_PASS_ABRP:?}
+      - MQTT_PASS_SAIC2PG=${MQTT_PASS_SAIC2PG:?}
+      - MQTT_PASS_SAIC_GATEWAY=${MQTT_PASS_SAIC_GATEWAY:?}
+      - MQTT_PASS_HOMEASSISTANT=${MQTT_PASS_HOMEASSISTANT:?}
+    tmpfs:
+      - /run/mosquitto
     volumes:
-      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto:/mosquitto/config:ro
       - /srv/teslamate/mosquitto/data:/mosquitto/data
 
   saic2postgresql:

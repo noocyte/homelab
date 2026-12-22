@@ -186,6 +186,7 @@ Stored as Komodo Variables (secret), used in `komodo/sync/stacks.toml` as
 | `TESLAMATE_DB_PASS` | teslamate |
 | `TESLAMATE_TIBBER_TOKEN`, `TESLAMATE_ABRP_TOKEN` | teslamate |
 | `TESLAMATE_SAIC_TOPIC_PREFIX`, `TESLAMATE_SAIC_DB_URI` | teslamate (saic2postgresql) |
+| `MQTT_PASS_TESLAMATE`, `MQTT_PASS_ABRP`, `MQTT_PASS_SAIC2PG`, `MQTT_PASS_SAIC_GATEWAY`, `MQTT_PASS_HOMEASSISTANT` | teslamate (Mosquitto, one password per user; the last two are also set in Home Assistant) |
 | `UNPOLLER_UNIFI_PASS` | unpoller (UniFi local account `unpoller`, View Only) |
 | `PVE_EXPORTER_TOKEN` | pve-exporter (Proxmox API token `prometheus@pve!exporter`, PVEAuditor - read-only) |
 | `HA_BACKUP_WEBHOOK` | backup (`backup-status.sh` → HA automation "Backup status"; `http://192.168.0.63:8123/api/webhook/<id>`) |
