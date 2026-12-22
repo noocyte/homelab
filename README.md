@@ -337,7 +337,7 @@ redeploying the backup stack between 02:30 and ~03:15.
 | 3010 | Immich Public Proxy (shared links, public via share.famnygaard.com) |
 | 8200 | weatherrouter |
 | 4000 / 3000 | TeslaMate / Grafana |
-| 1883 | Mosquitto (MQTT) |
+| 1883 | Mosquitto (MQTT), login required, see [MQTT users](#mqtt-users-mosquitto) |
 | 5000 | OSRM |
 | 8428 | VictoriaMetrics (HA writes here, Grafana reads; web UI at `/vmui`) |
 | 9428 | VictoriaLogs (central logs; web UI at `/select/vmui`, kept 30 days, no backup) |
@@ -370,6 +370,28 @@ stays untouched until the new instance is verified.
 6. Set `deploy = true` for teslamate in `komodo/sync/stacks.toml`, push,
    execute the sync, and check the TeslaMate UI and Grafana.
 7. Only then stop TeslaMate on serverlite.
+
+## MQTT users (Mosquitto)
+
+The broker in `compose/teslamate` refuses anonymous clients. Each client has
+its own user; the passwords are the Komodo secrets `MQTT_PASS_*`.
+
+| User | Client | Login set in |
+|---|---|---|
+| `teslamate` | TeslaMate | `compose/teslamate/compose.yaml` |
+| `abrp` | teslamate-abrp | `compose/teslamate/compose.yaml` |
+| `saic2pg` | saic2postgresql | `compose/teslamate/compose.yaml` |
+| `saic-gateway` | SAIC MQTT Gateway (HA add-on) | HA: the add-on's configuration, `MQTT_USER` / `MQTT_PASSWORD` |
+| `homeassistant` | HA MQTT integration | HA: MQTT → Reconfigure |
+
+- `mosquitto/start.sh` builds the password file in memory when the container
+  starts. New user: add it there, in `compose.yaml`, in
+  `komodo/sync/stacks.toml` and as a Komodo secret.
+- `mosquitto.conf` is reloaded on deploy without a restart. A change to only
+  `start.sh` needs `docker restart teslamate-mosquitto-1` on docker-host.
+- Retained messages are kept in memory only. After a broker restart, topics
+  stay empty until the client publishes them again; restarting TeslaMate
+  brings its values back.
 
 ## Home Assistant history (VictoriaMetrics)
 
