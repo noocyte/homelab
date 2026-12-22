@@ -21,6 +21,10 @@
 #            lost while docker-host is down. plex-enc and nas-server also
 #            send container and log-file events, already in this schema
 #            (they carry `source`); those skip journal_norm.
+#   docker_host_journal  docker-host's own journal: kernel messages (e.g. the
+#            OOM killer) and everything of level warning or worse.
+
+data_dir: /var/lib/vector
 
 sources:
   docker:
@@ -37,6 +41,10 @@ sources:
   journal:
     type: vector
     address: 0.0.0.0:6000
+
+  docker_host_journal:
+    type: journald
+    journal_directory: /var/log/journal
 
 transforms:
   docker_norm:
@@ -107,9 +115,28 @@ transforms:
     route:
       normalized: 'exists(.source)'
 
+  # Dropped: containers coming and going (bridge/veth), PCI slots at boot, and
+  # agetty failing every 10 s on the serial port this VM doesn't have.
+  docker_host_journal_keep:
+    type: filter
+    inputs: [docker_host_journal]
+    condition: |
+      m = string(.message) ?? ""
+      priority = to_int(.PRIORITY) ?? 6
+      kernel = ._TRANSPORT == "kernel"
+      kernel_noise = kernel && priority > 4 && match(m, r'^(br-|docker0|veth|eth\d+: renamed|acpiphp:)')
+      agetty_noise = .SYSLOG_IDENTIFIER == "agetty" && contains(m, "not a tty")
+      (kernel || priority <= 4) && !kernel_noise && !agetty_noise
+
+  docker_host_journal_host:
+    type: remap
+    inputs: [docker_host_journal_keep]
+    source: |
+      .host = "docker-host"
+
   journal_norm:
     type: remap
-    inputs: [journal_in._unmatched]
+    inputs: [journal_in._unmatched, docker_host_journal_host]
     source: |
       # journald PRIORITY 0-7 (emerg, alert, crit, err, warning, notice, info, debug)
       levels = {"0": "critical", "1": "critical", "2": "critical", "3": "error", "4": "warning", "5": "notice", "6": "info", "7": "debug"}
