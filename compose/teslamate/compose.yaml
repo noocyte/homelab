@@ -36,6 +36,8 @@ services:
       - DATABASE_NAME=teslamate
       - DATABASE_HOST=database
       - MQTT_HOST=mosquitto
+      - MQTT_USERNAME=teslamate
+      - MQTT_PASSWORD=${MQTT_PASS_TESLAMATE:?}
       - TZ=Europe/Oslo
     ports:
       - 4000:4000
