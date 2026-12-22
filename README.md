@@ -14,6 +14,7 @@ Proxmox (192.168.0.107, "pve")             ← managed by hand, NOT updated (NVI
      └─ Komodo stacks    everything in compose/ (deployed by Komodo from git)
 
 secondpi (Raspberry Pi 3 B+, .241)         ← backup Pi-hole, Komodo Periphery
+arr-stack (laptop-class PC, Ubuntu, .242)  ← Sonarr, Radarr, Prowlarr, SABnzbd, Seerr; NOT in this repo
 ```
 
 | Path | What |
@@ -230,6 +231,7 @@ Immich is the exception: its library and DB dumps are synced straight from
 | `homeassistant-cabin/` | the cabin's Home Assistant backups (encrypted by HA, ~13 MB) | cabin HA, 01:00, over Tailscale → Samba share `Cabin` (see Remote access) | HA's setting |
 | `crafty/nightly/` | Crafty DB + config + all Minecraft servers | `compose/crafty/backup.py`, 02:40 | 14 days |
 | `crafty/server-backups/` | Crafty's own per-server backups | Crafty's UI | Crafty's setting |
+| `arr-stack/<date>/` | Sonarr, Radarr, Prowlarr, SABnzbd and Seerr settings + databases (contains API keys and the Usenet login); no media | `arr-backup.timer` on arr-stack (`/opt/arr-stack/backup.py`), 02:35 | 14 days |
 | `proxmox/host/` | Proxmox host config | `proxmox/pve-config-backup.sh`, 01:30 | 14 days |
 | *(archive)* | `/storage/shares/archive`: personal archive from the old NAS (KNX project, code, old configs) | by hand | changed/deleted kept in `jottacrypt:archive/personal-archive/<date>` |
 | *(OpenCloud files)* | `storage/cloud`: tonight's ZFS snapshot (02:20, OpenCloud stopped), read from `/mnt/cloud/.zfs/snapshot/<date>` | `backup.sh` → `jottacrypt:cloud`, 03:00 | changed/deleted kept forever in `jottacrypt:archive/cloud/<date>`; ZFS snapshots 14 days on pve |

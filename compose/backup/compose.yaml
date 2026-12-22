@@ -16,6 +16,7 @@
 #     proxmox/           vzdump images (Sun 01:00) + host config (01:30), see proxmox/
 #     onedrive/<name>/   personal OneDrive copies (02:00, onedrive.sh, below)
 #     crafty/            nightly/ (02:40, compose/crafty/backup.py) + Crafty's own server-backups/
+#     arr-stack/         Sonarr, Radarr, Prowlarr, SABnzbd, Seerr settings (02:35, timer on arr-stack)
 #   /srv/rclone-onedrive/rclone.conf   OneDrive logins (remotes onedrive-<name>)
 #   /mnt/archive              personal archive (old NAS: KNX project, code, configs), read-only
 #   /mnt/cloud                OpenCloud's files (NFS, storage/cloud), read-only; the
