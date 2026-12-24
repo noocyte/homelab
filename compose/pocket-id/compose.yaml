@@ -21,7 +21,7 @@
 #         the backup stack mirrors that to Jottacloud at 03:00.
 services:
   pocket-id:
-    image: ghcr.io/pocket-id/pocket-id:v3.3.0
+    image: ghcr.io/pocket-id/pocket-id:v3.4.0
     container_name: pocket-id
     user: "1000:1000"
     restart: unless-stopped
