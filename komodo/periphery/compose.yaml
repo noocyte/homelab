@@ -5,7 +5,7 @@
 
 services:
   periphery:
-    image: ghcr.io/moghtech/komodo-periphery:2.3.4
+    image: ghcr.io/moghtech/komodo-periphery:2.4.0
     labels:
       komodo.skip:
     init: true
