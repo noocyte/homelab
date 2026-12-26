@@ -19,7 +19,7 @@
 # up tagged tag:mcp (so no key expiry).
 services:
   mcp-tailscale:
-    image: tailscale/tailscale:v1.106.4
+    image: tailscale/tailscale:v1.106.5
     container_name: mcp-tailscale
     restart: unless-stopped
     volumes:
