@@ -30,7 +30,7 @@ services:
       FERRETDB_POSTGRESQL_URL: postgres://${KOMODO_DATABASE_USERNAME}:${KOMODO_DATABASE_PASSWORD}@postgres:5432/postgres
 
   core:
-    image: ghcr.io/moghtech/komodo-core:2.3.4
+    image: ghcr.io/moghtech/komodo-core:2.4.0
     labels:
       komodo.skip:
     init: true
@@ -48,7 +48,7 @@ services:
       - /mnt/backups/komodo:/backups
 
   periphery:
-    image: ghcr.io/moghtech/komodo-periphery:2.3.4
+    image: ghcr.io/moghtech/komodo-periphery:2.4.0
     labels:
       komodo.skip:
     init: true
