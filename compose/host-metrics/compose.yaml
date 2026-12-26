@@ -22,7 +22,7 @@ services:
       - /:/host:ro,rslave
 
   cadvisor:
-    image: ghcr.io/google/cadvisor:v0.61.1
+    image: ghcr.io/google/cadvisor:v0.62.0
     restart: unless-stopped
     mem_limit: 256m
     privileged: true
